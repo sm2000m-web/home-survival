@@ -174,7 +174,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
     ⑦ 체력 100이 0이 되면 탈락, 관전 모드로 바뀌어요. 라운드마다 마지막 1명이 1승!<br>⑧ <b>5판 3승제</b> — 3승 먼저 하면 최종 우승. 라운드가 끝나면 잠깐 뒤 자동으로 다음 판이 시작돼요.<br>
     ※ 실내에서 뛰지 말고 걸어 다니세요. 사람 얼굴 가까이 폰을 대지 마세요.</p>
   </details>
-  <div class="ver">런도르 게임개발 · v1.3</div>
+  <div class="ver">런도르 게임개발 · v1.4</div>
 </section>
 
 <!-- ===== 대기실 ===== -->
@@ -247,7 +247,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
 <script>
 'use strict';
 /* =========================================================
-   우리집 서바이벌 v1.3 — 런도르 게임개발
+   우리집 서바이벌 v1.4 — 런도르 게임개발
    한 파일 게임: 폰 카메라 + 사람·관절 인식(무료 TF.js) + 온라인 대전(무료 공개 중계 서버 MQTT)
    ========================================================= */
 const LIB={
@@ -293,7 +293,7 @@ let aiP=null;
 function loadAI(){
   if(!aiP) aiP=loadScript(LIB.tf).then(()=>{try{tf.enableProdMode();}catch(e){}return loadPose();})
     .then(()=>{if(S.pose)setStatus('');return loadScript(LIB.coco);}).then(()=>cocoSsd.load({base:'lite_mobilenet_v2'}))
-    .then(m=>{S.model=m;setStatus('');})
+    .then(m=>{const c=document.createElement('canvas');c.width=c.height=320;return m.detect(c).catch(()=>{}).then(()=>{S.model=m;setStatus('');});})
     .catch(e=>{console.warn(e);setStatus('사람 인식을 못 불러왔어요 · 인터넷 확인');});
   return aiP;
 }
@@ -301,7 +301,7 @@ function loadAI(){
 function loadPose(){
   if(S.poseP)return S.poseP;
   S.poseP=loadScript(LIB.pose).then(()=>poseDetection.createDetector(poseDetection.SupportedModels.MoveNet,{modelType:poseDetection.movenet.modelType.MULTIPOSE_LIGHTNING,enableTracking:false}))
-    .then(d=>{const c=document.createElement('canvas');c.width=256;c.height=448;return d.estimatePoses(c).catch(()=>{}).then(()=>{S.pose=d;});}) // 첫 인식 지연 없애기
+    .then(d=>{const c=document.createElement('canvas');c.width=256;c.height=448;const q=document.createElement('canvas');q.width=q.height=320;return d.estimatePoses(c).catch(()=>{}).then(()=>d.estimatePoses(q).catch(()=>{})).then(()=>{S.pose=d;});}) // 첫 인식 지연 없애기
     .catch(e=>console.warn('관절 인식 못 켬',e));
   return S.poseP;
 }
@@ -439,7 +439,7 @@ let camStream=null;
 async function getStream(){
   if(camStream)return camStream;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('no-media');
-  camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+  camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
   return camStream;
 }
 $('#ccBtn').onclick=async()=>{
@@ -494,22 +494,45 @@ function drawDemo(t){
 function cropRect(){const [vw,vh]=srcSize(),sw=innerWidth,sh=innerHeight,s=Math.max(sw/vw,sh/vh),cw=sw/s/S.zoom,ch=sh/s/S.zoom;return [(vw-cw)/2,(vh-ch)/2,cw,ch];}
 function mkCanvas(){const c=document.createElement('canvas');return [c,c.getContext('2d',{willReadFrequently:true})];}
 const [loopC,loopX]=mkCanvas(),[fireC,fireX]=mkCanvas();
-let boxTurn=0,lastBoxes=null;
+// 인식: ① 전체 화면 관절 인식(매번) ② 조준점 주변을 크게 잘라 다시 인식(먼 사람용)
+//       ③ 사람 상자 모델은 정사각형으로 넣어 비율 찌그러짐 없이(뒷모습·옆모습 보조)
+let detTurn=0,aux=null;
+const [sqC,sqX]=mkCanvas();sqC.width=sqC.height=320;
+function posesToPeople(poses,map){const out=[];
+  for(const ps of poses){if((ps.score??1)<.1)continue;const kp=ps.keypoints.map(q=>{const m=map(q.x,q.y);return [m[0],m[1],q.score];}),g=kp.filter(q=>q[2]>.15);if(g.length<3)continue;
+    const xs=g.map(q=>q[0]),ys=g.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),pd=(y1-y0)*.1;
+    out.push({b:[x0-pd,y0-pd*1.3,x1-x0+pd*2,y1-y0+pd*2.3],kp});}
+  return out;}
 async function detect(C,X){
   const [x,y,w,h]=cropRect(),DW=352,DH=Math.max(1,Math.round(DW*h/w));C.width=DW;C.height=DH;
   try{X.drawImage(src(),x,y,w,h,0,0,DW,DH);}catch(e){return {people:[],DW,DH,X};}
   const fx=DW/w,fy=DH/h;let people=[];
   if(S.demo)people=demoPeopleNow.map(o=>({b:[(o.b[0]-x)*fx,(o.b[1]-y)*fy,o.b[2]*fx,o.b[3]*fy],kp:o.kp.map(q=>[(q[0]-x)*fx,(q[1]-y)*fy,q[2]])}));
   else{
-    const useBox=S.model&&(!S.pose||++boxTurn%3===0);
-    const poses=S.pose?await S.pose.estimatePoses(C,{maxPoses:6}).catch(()=>[]):[];
-    let objs=[];
-    if(useBox){objs=(await S.model.detect(C,8,.33).catch(()=>[])).filter(o=>o.class==='person');lastBoxes={b:objs.map(o=>o.bbox),t:performance.now(),z:S.zoom,DW};}
-    else if(lastBoxes&&performance.now()-lastBoxes.t<700&&lastBoxes.z===S.zoom&&lastBoxes.DW===DW)objs=lastBoxes.b.map(bbox=>({bbox}));
-    for(const ps of poses){if((ps.score??1)<.18)continue;const kp=ps.keypoints.map(q=>[q.x,q.y,q.score]),g=kp.filter(q=>q[2]>.2);if(g.length<3)continue;
-      const xs=g.map(q=>q[0]),ys=g.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),pd=(y1-y0)*.1;
-      people.push({b:[x0-pd,y0-pd*1.3,x1-x0+pd*2,y1-y0+pd*2.3],kp});}
-    for(const o of objs){const bb=o.bbox;if(!people.some(P=>iou(P.b,bb)>.25))people.push({b:bb,kp:null});}
+    const id=(u,v)=>[u,v];
+    if(S.pose)people=posesToPeople(await S.pose.estimatePoses(C,{maxPoses:6}).catch(()=>[]),id);
+    const turn=detTurn++%4,now=performance.now();
+    if(turn===0||turn===2||(!S.pose&&S.model)){
+      // 조준점 주변 정사각형(화면 너비의 절반)을 원본 카메라 해상도로 잘라 크게 인식
+      const side=w*.5,sx=x+w/2-side/2,sy=y+h/2-side/2,k=side/320;
+      try{sqX.drawImage(src(),sx,sy,side,side,0,0,320,320);
+        const map=(u,v)=>[(sx+u*k-x)*fx,(sy+v*k-y)*fy];
+        const cp=S.pose?posesToPeople(await S.pose.estimatePoses(sqC,{maxPoses:4}).catch(()=>[]),map):[];
+        const cb=S.model&&turn===0?(await S.model.detect(sqC,6,.28).catch(()=>[])).filter(o=>o.class==='person').map(o=>{const [a0,b0]=map(o.bbox[0],o.bbox[1]),[a1,b1]=map(o.bbox[0]+o.bbox[2],o.bbox[1]+o.bbox[3]);return [a0,b0,a1-a0,b1-b0];}):null;
+        aux={cp,cb:cb||(aux&&aux.cb&&now-aux.cbt<900&&aux.z===S.zoom?aux.cb:[]),cbt:cb?now:(aux?aux.cbt:0),fb:aux?aux.fb:[],fbt:aux?aux.fbt:0,t:now,z:S.zoom,DW};}catch(e){}
+    }else if(turn===3&&S.model){
+      // 전체 화면을 정사각형에 비율 그대로 넣어 사람 상자 인식
+      const sc=320/Math.max(DW,DH),ow=DW*sc,ox=(320-ow)/2,oh=DH*sc,oy=(320-oh)/2;
+      sqX.fillStyle='#000';sqX.fillRect(0,0,320,320);sqX.drawImage(C,ox,oy,ow,oh);
+      const fb=(await S.model.detect(sqC,8,.3).catch(()=>[])).filter(o=>o.class==='person').map(o=>[(o.bbox[0]-ox)/sc,(o.bbox[1]-oy)/sc,o.bbox[2]/sc,o.bbox[3]/sc]);
+      aux=aux&&aux.z===S.zoom&&aux.DW===DW?{...aux,fb,fbt:now}:{cp:[],cb:[],cbt:0,fb,fbt:now,t:0,z:S.zoom,DW};
+    }
+    if(aux&&aux.z===S.zoom&&aux.DW===DW){
+      // 가운데를 크게 본 결과가 더 정확하므로 겹치면 그쪽으로 바꿈
+      if(now-aux.t<500)for(const P of aux.cp){const i=people.findIndex(Q=>iou(Q.b,P.b)>.3);if(i>=0)people[i]=P;else people.push(P);}
+      const boxes=[].concat(now-aux.cbt<900?aux.cb:[],now-aux.fbt<1200?aux.fb:[]);
+      for(const bb of boxes)if(!people.some(P=>iou(P.b,bb)>.25))people.push({b:bb,kp:null});
+    }
   }
   return {people,DW,DH,X,t:performance.now(),z:S.zoom};
 }
@@ -518,7 +541,7 @@ function iou(a,b){const x0=Math.max(a[0],b[0]),y0=Math.max(a[1],b[1]),x1=Math.mi
 function segDist(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-ax-t*dx,py-ay-t*dy);}
 function inPoly(x,y,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const xi=p[i][0],yi=p[i][1],xj=p[j][0],yj=p[j][1];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c;}return c;}
 const BONES=[[5,7],[7,9],[6,8],[8,10],[11,13],[13,15],[12,14],[14,16],[5,6],[11,12],[5,11],[6,12]];
-const kOK=(k,i)=>k[i]&&k[i][2]>.2;
+const kOK=(k,i)=>k[i]&&k[i][2]>.15;
 function headOf(k){if(kOK(k,0))return k[0];if(kOK(k,1)&&kOK(k,2))return [(k[1][0]+k[2][0])/2,(k[1][1]+k[2][1])/2];if(kOK(k,3)&&kOK(k,4))return [(k[3][0]+k[4][0])/2,(k[3][1]+k[4][1])/2];return null;}
 // 그 점이 사람 몸(머리·몸통·팔·다리·손·발) 위인지
 function onBody(P,x,y,pad){
