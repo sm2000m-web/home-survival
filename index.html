@@ -174,7 +174,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
     ⑦ 체력 100이 0이 되면 탈락, 관전 모드로 바뀌어요. 라운드마다 마지막 1명이 1승!<br>⑧ <b>5판 3승제</b> — 3승 먼저 하면 최종 우승. 라운드가 끝나면 잠깐 뒤 자동으로 다음 판이 시작돼요.<br>
     ※ 실내에서 뛰지 말고 걸어 다니세요. 사람 얼굴 가까이 폰을 대지 마세요.</p>
   </details>
-  <div class="ver">런도르 게임개발 · v1.2</div>
+  <div class="ver">런도르 게임개발 · v1.3</div>
 </section>
 
 <!-- ===== 대기실 ===== -->
@@ -247,7 +247,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
 <script>
 'use strict';
 /* =========================================================
-   우리집 서바이벌 v1.2 — 런도르 게임개발
+   우리집 서바이벌 v1.3 — 런도르 게임개발
    한 파일 게임: 폰 카메라 + 사람·관절 인식(무료 TF.js) + 온라인 대전(무료 공개 중계 서버 MQTT)
    ========================================================= */
 const LIB={
@@ -291,8 +291,9 @@ function loadScript(src){return new Promise((res,rej)=>{const s=document.createE
 const netReady=loadScript(LIB.mqtt).catch(()=>null);
 let aiP=null;
 function loadAI(){
-  if(!aiP) aiP=loadScript(LIB.tf).then(()=>loadScript(LIB.coco)).then(()=>cocoSsd.load({base:'lite_mobilenet_v2'}))
-    .then(m=>{S.model=m;setStatus('');loadPose();})
+  if(!aiP) aiP=loadScript(LIB.tf).then(()=>{try{tf.enableProdMode();}catch(e){}return loadPose();})
+    .then(()=>{if(S.pose)setStatus('');return loadScript(LIB.coco);}).then(()=>cocoSsd.load({base:'lite_mobilenet_v2'}))
+    .then(m=>{S.model=m;setStatus('');})
     .catch(e=>{console.warn(e);setStatus('사람 인식을 못 불러왔어요 · 인터넷 확인');});
   return aiP;
 }
@@ -493,17 +494,22 @@ function drawDemo(t){
 function cropRect(){const [vw,vh]=srcSize(),sw=innerWidth,sh=innerHeight,s=Math.max(sw/vw,sh/vh),cw=sw/s/S.zoom,ch=sh/s/S.zoom;return [(vw-cw)/2,(vh-ch)/2,cw,ch];}
 function mkCanvas(){const c=document.createElement('canvas');return [c,c.getContext('2d',{willReadFrequently:true})];}
 const [loopC,loopX]=mkCanvas(),[fireC,fireX]=mkCanvas();
+let boxTurn=0,lastBoxes=null;
 async function detect(C,X){
   const [x,y,w,h]=cropRect(),DW=352,DH=Math.max(1,Math.round(DW*h/w));C.width=DW;C.height=DH;
   try{X.drawImage(src(),x,y,w,h,0,0,DW,DH);}catch(e){return {people:[],DW,DH,X};}
   const fx=DW/w,fy=DH/h;let people=[];
   if(S.demo)people=demoPeopleNow.map(o=>({b:[(o.b[0]-x)*fx,(o.b[1]-y)*fy,o.b[2]*fx,o.b[3]*fy],kp:o.kp.map(q=>[(q[0]-x)*fx,(q[1]-y)*fy,q[2]])}));
   else{
-    const [poses,objs]=await Promise.all([S.pose?S.pose.estimatePoses(C,{maxPoses:6}).catch(()=>[]):[],S.model?S.model.detect(C,8,.33).catch(()=>[]):[]]);
+    const useBox=S.model&&(!S.pose||++boxTurn%3===0);
+    const poses=S.pose?await S.pose.estimatePoses(C,{maxPoses:6}).catch(()=>[]):[];
+    let objs=[];
+    if(useBox){objs=(await S.model.detect(C,8,.33).catch(()=>[])).filter(o=>o.class==='person');lastBoxes={b:objs.map(o=>o.bbox),t:performance.now(),z:S.zoom,DW};}
+    else if(lastBoxes&&performance.now()-lastBoxes.t<700&&lastBoxes.z===S.zoom&&lastBoxes.DW===DW)objs=lastBoxes.b.map(bbox=>({bbox}));
     for(const ps of poses){if((ps.score??1)<.18)continue;const kp=ps.keypoints.map(q=>[q.x,q.y,q.score]),g=kp.filter(q=>q[2]>.2);if(g.length<3)continue;
       const xs=g.map(q=>q[0]),ys=g.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),pd=(y1-y0)*.1;
       people.push({b:[x0-pd,y0-pd*1.3,x1-x0+pd*2,y1-y0+pd*2.3],kp});}
-    for(const o of objs){if(o.class!=='person')continue;const bb=o.bbox;if(!people.some(P=>iou(P.b,bb)>.25))people.push({b:bb,kp:null});}
+    for(const o of objs){const bb=o.bbox;if(!people.some(P=>iou(P.b,bb)>.25))people.push({b:bb,kp:null});}
   }
   return {people,DW,DH,X,t:performance.now(),z:S.zoom};
 }
@@ -562,7 +568,7 @@ async function fireOnce(){
   const spread=curSpread(),rec=S.recoil,swx=S.swayX;
   // 판정용 화면: 연사 총은 최근 인식 결과(0.3초 이내) 재사용, 단발 총은 그 순간 다시 인식
   let r;
-  if(w.auto&&!S.demo&&now-lastLoop.t<300){r={...lastLoop};}
+  if(!S.demo&&now-lastLoop.t<(w.auto?300:250)&&lastLoop.z===S.zoom){r={...lastLoop};}
   else{r=await detect(fireC,fireX);
     if(now-lastLoop.t<400&&lastLoop.z===r.z&&lastLoop.DW===r.DW)r.people=r.people.concat(lastLoop.people);}
   // 반동(조준점이 튀어 오름) + 탄퍼짐(십자선이 벌어짐)
@@ -676,7 +682,7 @@ function frame(t){
   $('#cross').style.transform=`translate(${cx}px,${cy}px)`;
   $('#scopeLines').style.transform=`translate(${cx}px,${cy}px)`;
   if($('#game').classList.contains('on')&&!loopBusy&&t-loopTick>loopGap){
-    loopTick=t;loopBusy=true;const t0=performance.now();detect(loopC,loopX).then(r=>{lastLoop=r;const a=!!aimed(r);drawMarks(r);$('#cross').classList.toggle('on',a);$('#scopeLines').classList.toggle('on',a);}).finally(()=>{loopBusy=false;loopGap=Math.max(150,Math.min(450,(performance.now()-t0)*1.2));});
+    loopTick=t;loopBusy=true;const t0=performance.now();detect(loopC,loopX).then(r=>{lastLoop=r;const a=!!aimed(r);drawMarks(r);$('#cross').classList.toggle('on',a);$('#scopeLines').classList.toggle('on',a);}).finally(()=>{loopBusy=false;loopGap=Math.max(70,Math.min(400,(performance.now()-t0)*1.1));});
   }
   requestAnimationFrame(frame);
 }
@@ -743,8 +749,10 @@ function hostData(d){
   else if(d.t==='hit'){hostApplyHit(tok,d.target,d.dmg,d.w);}
 }
 let hb=0;
-function hostTick(){let ch=false;
-  for(const p of Object.values(S.players)){if(p.id===S.token)continue;if(p.online&&Date.now()-p.seen>7000){if(S.phase==='lobby'){delete S.players[p.id];}else setOffline(p);ch=true;}}
+function hostTick(){let ch=false;const now=Date.now();
+  for(const p of Object.values(S.players)){if(p.id===S.token)continue;
+    if(p.online&&now-p.seen>12000){if(S.phase==='lobby')delete S.players[p.id];else p.online=false;ch=true;}
+    else if(!p.online&&p.alive&&S.phase==='play'&&now-p.seen>25000){p.online=true;setOffline(p);ch=true;}}
   if(ch||++hb%2===0)pushState();}
 function hostApplyHit(shooter,target,dmg,wk){
   const s=S.players[shooter],t=S.players[target];
@@ -759,12 +767,17 @@ function checkWin(){
   if(S.phase!=='play')return;const alive=Object.values(S.players).filter(p=>p.alive);if(alive.length>1)return;
   const w=alive[0];S.winner=w?w.id:null;if(w)S.match.wins[w.id]=(S.match.wins[w.id]||0)+1;
   if((w&&S.match.wins[w.id]>=S.match.need)||S.match.round>=S.match.best){S.phase='over';S.champ=topWins();}
-  else{S.phase='roundover';setTimeout(()=>{if(S.phase==='roundover')startRound();},5500);}
+  else{S.phase='roundover';S.timers.push(setTimeout(()=>{if(S.phase==='roundover')startRound();},5500));}
 }
 function startRound(){
-  S.match.round++;for(const p of Object.values(S.players)){p.hp=100;p.alive=p.online;}
+  S.match.round++;const now=Date.now();for(const p of Object.values(S.players)){p.hp=100;p.alive=p.id===S.token||now-p.seen<30000;}
   S.winner=null;S.phase='count';pushState();
-  setTimeout(()=>{if(S.phase==='count'){S.phase='play';checkWin();pushState();}},5000);
+  let waited=0;
+  const go=()=>{if(S.phase!=='count')return;
+    const ready=Object.values(S.players).filter(p=>p.alive&&(p.id===S.token||p.online));
+    if(ready.length<2&&waited<30000){if(waited===0){const t='상대 연결을 기다리는 중…';broadcast({t:'feed',text:t});feed(t);}waited+=2000;S.timers.push(setTimeout(go,2000));return;}
+    S.phase='play';checkWin();pushState();};
+  S.timers.push(setTimeout(go,5000));
 }
 function hostStart(){
   const on=Object.values(S.players).filter(p=>p.online);if(on.length<2){toast('2명 이상 접속해야 시작할 수 있어요');return;}
