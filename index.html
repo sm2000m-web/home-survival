@@ -201,7 +201,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
     ⑦ 체력 100이 0이 되면 탈락, 관전 모드로 바뀌어요. 라운드마다 마지막 1명이 1승!<br>⑧ <b>5판 3승제</b> — 3승 먼저 하면 최종 우승. 라운드가 끝나면 잠깐 뒤 자동으로 다음 판이 시작돼요.<br>
     ※ 실내에서 뛰지 말고 걸어 다니세요. 사람 얼굴 가까이 폰을 대지 마세요.</p>
   </details>
-  <div class="ver">런도르 게임개발 · v1.10</div>
+  <div class="ver">런도르 게임개발 · v1.11</div>
 </section>
 
 <!-- ===== 대기실 ===== -->
@@ -283,7 +283,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
 <script>
 'use strict';
 /* =========================================================
-   우리집 서바이벌 v1.10 — 런도르 게임개발
+   우리집 서바이벌 v1.11 — 런도르 게임개발
    한 파일 게임: 폰 카메라 + 사람·관절 인식(무료 TF.js) + 온라인 대전(무료 공개 중계 서버 MQTT)
    ========================================================= */
 const LIB={
@@ -582,7 +582,8 @@ async function detect(C,X){
     const id=(u,v)=>[u,v];
     if(S.pose)people=posesToPeople(await S.pose.estimatePoses(C,{maxPoses:6}).catch(()=>[]),id);
     const turn=detTurn++%4,now=performance.now();
-    if(turn===0||turn===2||(!S.pose&&S.model)){
+    if(zIsMode()&&S.pose){}
+    else if(turn===0||turn===2||(!S.pose&&S.model)){
       // 조준점 주변 정사각형(화면 너비의 절반)을 원본 카메라 해상도로 잘라 크게 인식
       const side=w*.5,sx=x+w/2-side/2,sy=y+h/2-side/2,k=side/320;
       try{sqX.drawImage(src(),sx,sy,side,side,0,0,320,320);
@@ -806,7 +807,7 @@ function frame(t){
   $('#cross').style.transform=`translate(${cx}px,${cy}px)`;
   $('#scopeLines').style.transform=`translate(${cx}px,${cy}px)`;
   itemFrame(dt);zombieFrame(dt);
-  if($('#game').classList.contains('on')&&!loopBusy&&t-loopTick>loopGap){
+  if($('#game').classList.contains('on')&&!loopBusy&&t-loopTick>(zIsMode()?Math.max(800,loopGap):loopGap)){
     loopTick=t;loopBusy=true;const t0=performance.now();detect(loopC,loopX).then(r=>{lastLoop=r;const a=!!aimed(r);drawMarks(r);$('#cross').classList.toggle('on',a);$('#scopeLines').classList.toggle('on',a);}).finally(()=>{loopBusy=false;loopGap=Math.max(70,Math.min(400,(performance.now()-t0)*1.1));});
   }
   requestAnimationFrame(frame);
@@ -1530,11 +1531,11 @@ function worldStep(t,dt){
 /* ---------- 좀비(혼자 연습) ---------- */
 const zMats={pants:new THREE.MeshStandardMaterial({color:0x2c2822,roughness:.95}),eye:new THREE.MeshBasicMaterial({color:0xff3a1a}),
   blood:new THREE.MeshStandardMaterial({color:0x4a0606,roughness:.5,metalness:.1}),bone:new THREE.MeshStandardMaterial({color:0xd8d0b8,roughness:.6})};
-const zombs=new Map();let zList=[],zDirA=null;const ray=new THREE.Raycaster(),v2=new THREE.Vector2();
+const ZGEO=new Map(),ZSH=new THREE.CircleGeometry(.38,24);const zombs=new Map();let zList=[],zDirA=null;const ray=new THREE.Raycaster(),v2=new THREE.Vector2();
 function makeZombie(v,boss){const g=new THREE.Group(),b=new THREE.Group();g.add(b); // 블록 장난감 느낌 좀비(보스는 크고 붉음)
   const C=(h,sat,l)=>new THREE.Color().setHSL(h,sat,l),M=(c,r=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
   const skin=boss?M(C(.8,.35,.32),.6):M(C(.27+v*.05,.45,.42+v*.06),.7),shirt=boss?M(C(0,.7,.25),.7):M(C([.58,.02,.75,.08][Math.floor(v*4)],.55,.38),.85),pants=M(C(.62,.35,.22),.9),dark=new THREE.MeshBasicMaterial({color:0x111111});
-  const BX=(w,h,d,mat,x,y,z,part,par=b)=>{const m=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,.018),mat);m.position.set(x,y,z);m.userData.part=part;par.add(m);return m;};
+  const BX=(w,h,d,mat,x,y,z,part,par=b)=>{const gk=w+','+h+','+d;let geo=ZGEO.get(gk);if(!geo){geo=new RoundedBoxGeometry(w,h,d,2,.018);ZGEO.set(gk,geo);}const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.userData.part=part;par.add(m);return m;};
   const legs=[],arms=[];
   for(const sx of [-1,1]){const lg=new THREE.Group();lg.position.set(.125*sx,.72,0);b.add(lg);BX(.24,.72,.26,pants,0,-.36,0,'limb',lg);legs.push(lg);
     const am=new THREE.Group();am.position.set(.37*sx,1.3,0);b.add(am);BX(.22,.66,.24,skin,0,-.3,0,'limb',am);BX(.23,.22,.25,shirt,0,-.03,0,'limb',am);am.rotation.x=-1.4;am.rotation.z=-.05*sx;arms.push(am);}
@@ -1546,13 +1547,13 @@ function makeZombie(v,boss){const g=new THREE.Group(),b=new THREE.Group();g.add(
   BX(.09,.07,.02,dark,-.09,.05,.2,'head',hd);BX(.09,.07,.02,dark,.09,.05,.2,'head',hd);
   BX(.035,.035,.025,eye,-.09,.05,.205,'head',hd);BX(.035,.035,.025,eye,.09,.05,.205,'head',hd);
   BX(.2,.05,.02,dark,0,-.1,.2,'head',hd);BX(.04,.05,.025,M(0xeeeedd,.5),-.05,-.09,.205,'head',hd);
-  const sh=new THREE.Mesh(new THREE.CircleGeometry(.38,24),kitMats.shadow);sh.rotation.x=-Math.PI/2;sh.position.y=.003;g.add(sh);
+  const sh=new THREE.Mesh(ZSH,kitMats.shadow);sh.rotation.x=-Math.PI/2;sh.position.y=.003;g.add(sh);
   b.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});
   if(boss){b.scale.setScalar(1.55);sh.scale.setScalar(1.5);const sp=M(0x333333,.4);for(const x of [-.12,0,.12])BX(.06,.12,.06,sp,x,.24,0,'head',hd);}
   const mats=new Set();b.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=0;mats.add(o.material);}});
   g.userData={b,legs,arms,hd,skin:null,shirt:null,mats:[...mats],age:0,ph:v*10,hitT:0,die:0,atk:0};g.userData.skin=g.userData.mats.find(m=>m.color&&m.emissive)||g.userData.mats[0];g.userData.shirt=g.userData.skin;return g;}
 function zombies(list){zList=list||[];const ids=new Set(zList.map(z=>z.id));
-  for(const [id,m] of zombs)if(!ids.has(id)){world.remove(m);zombs.delete(id);}
+  for(const [id,m] of zombs)if(!ids.has(id)){world.remove(m);(m.userData.mats||[]).forEach(x=>x.dispose());zombs.delete(id);}
   for(const z of zList)if(!zombs.has(z.id)){const m=makeZombie(z.v,z.boss);world.add(m);zombs.set(z.id,m);}}
 function zFx(id,k){const m=zombs.get(id);if(!m)return;const u=m.userData;if(k==='hit')u.hitT=1;if(k==='die')u.die=.001;if(k==='atk')u.atk=1;}
 function zYaw(y){return OR.ok?y-A0:y*.3;}
