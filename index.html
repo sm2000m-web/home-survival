@@ -64,7 +64,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
 #scope{position:absolute;inset:0;pointer-events:none;display:none;background:radial-gradient(circle at 50% 50%,transparent 0,transparent 41vmin,#000 41.5vmin)}
 #scope:before{content:"";position:absolute;left:50%;top:50%;width:83vmin;height:83vmin;transform:translate(-50%,-50%);border-radius:50%;box-shadow:inset 0 0 40px 10px #000c}
 #scopeLines{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:none}
-#grain{position:absolute;inset:0;pointer-events:none;opacity:.07;mix-blend-mode:overlay;background-size:160px 160px}
+#grain{position:absolute;inset:0;pointer-events:none;opacity:.035;background-size:160px 160px}
 #cross{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
 #cross{--g:6px}
 #pick{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;display:none;text-align:center;--p:0}
@@ -107,7 +107,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
 #muzzle{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px;pointer-events:none;border-radius:50%;background:radial-gradient(circle,#fff6 0,#ffb02e44 30%,transparent 65%);opacity:0}
 .hud{position:absolute;pointer-events:none}
 #topbar{top:calc(env(safe-area-inset-top) + 8px);left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.pill{background:#000a;border-radius:12px;padding:6px 10px;font-size:13px;font-weight:700;backdrop-filter:blur(4px)}
+.pill{background:#000b;border-radius:12px;padding:6px 10px;font-size:13px;font-weight:700}
 #hpbox{width:150px}
 #hpbar{height:8px;border-radius:5px;background:#333;margin-top:4px;overflow:hidden}
 #hpbar i{display:block;height:100%;background:#26d07c;width:100%;transition:width .3s}
@@ -201,7 +201,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
     ⑦ 체력 100이 0이 되면 탈락, 관전 모드로 바뀌어요. 라운드마다 마지막 1명이 1승!<br>⑧ <b>5판 3승제</b> — 3승 먼저 하면 최종 우승. 라운드가 끝나면 잠깐 뒤 자동으로 다음 판이 시작돼요.<br>
     ※ 실내에서 뛰지 말고 걸어 다니세요. 사람 얼굴 가까이 폰을 대지 마세요.</p>
   </details>
-  <div class="ver">런도르 게임개발 · v1.13</div>
+  <div class="ver">런도르 게임개발 · v1.14</div>
 </section>
 
 <!-- ===== 대기실 ===== -->
@@ -283,7 +283,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
 <script>
 'use strict';
 /* =========================================================
-   우리집 서바이벌 v1.13 — 런도르 게임개발
+   우리집 서바이벌 v1.14 — 런도르 게임개발
    한 파일 게임: 폰 카메라 + 사람·관절 인식(무료 TF.js) + 온라인 대전(무료 공개 중계 서버 MQTT)
    ========================================================= */
 const LIB={
@@ -698,7 +698,7 @@ async function fireOnce(){
   for(const tg in hits)if(hits[tg]>=.5)sendHit(tg,Math.max(1,Math.round(hits[tg])));
 }
 let autoT=null;
-function triggerDown(e){e.preventDefault();e.currentTarget.classList.add('down');ac();S.firing=true;fireOnce();
+function triggerDown(e){try{document.documentElement.requestFullscreen&&!document.fullscreenElement&&document.documentElement.requestFullscreen().catch(()=>{});}catch(x){}e.preventDefault();e.currentTarget.classList.add('down');ac();S.firing=true;fireOnce();
   if(W[S.weapon].auto){clearInterval(autoT);autoT=setInterval(()=>{if(S.firing)fireOnce();},W[S.weapon].rate);}}
 function triggerUp(e){e&&e.currentTarget&&e.currentTarget.classList.remove('down');S.firing=false;clearInterval(autoT);}
 ['#fireR','#fireL'].forEach(id=>{const b=$(id);b.addEventListener('pointerdown',triggerDown);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,triggerUp));});
@@ -809,7 +809,7 @@ function frame(t){
   $('#cross').style.transform=`translate(${cx}px,${cy}px)`;
   $('#scopeLines').style.transform=`translate(${cx}px,${cy}px)`;
   itemFrame(dt);zombieFrame(dt);
-  if($('#game').classList.contains('on')&&!loopBusy&&t-loopTick>(zIsMode()?Math.max(800,loopGap):loopGap)){
+  if($('#game').classList.contains('on')&&!loopBusy&&t-loopTick>(zIsMode()?Math.max(1500,loopGap):loopGap)){
     loopTick=t;loopBusy=true;const t0=performance.now();detect(loopC,loopX).then(r=>{lastLoop=r;const a=!!aimed(r);drawMarks(r);$('#cross').classList.toggle('on',a);$('#scopeLines').classList.toggle('on',a);}).finally(()=>{loopBusy=false;loopGap=Math.max(70,Math.min(400,(performance.now()-t0)*1.1));});
   }
   requestAnimationFrame(frame);
@@ -958,7 +958,7 @@ function zombieFrame(dt){
     const dmg=z.boss?W8.atk*3:W8.atk,who=tg;setTimeout(()=>{if(z.dead||!who.alive||!zIsMode()||S.phase!=='play')return;zHurt(who,dmg);},350);}
   if(Math.random()<dt*.12*Math.min(3,Z.list.length))SFX.groan();
   // 실제 사람 쪽에 좀비가 겹치면 옆으로 비켜 세움(낯선 사람을 겨누지 않게)
-  if(auth&&now>Z.nextAv&&lastLoop.people&&lastLoop.people.length&&now-lastLoop.t<800){Z.nextAv=now+400;const sc=G3('zScreen')||{};
+  if(auth&&now>Z.nextAv&&lastLoop.people&&lastLoop.people.length&&now-lastLoop.t<1700){Z.nextAv=now+400;const sc=G3('zScreen')||{};
     for(const z of Z.list){const bx=sc[z.id];if(!bx||z.dead)continue;
       for(const P of lastLoop.people){const b=P.b,x0=b[0]/lastLoop.DW*2-1,x1=(b[0]+b[2])/lastLoop.DW*2-1,y1=1-b[1]/lastLoop.DH*2,y0=1-(b[1]+b[3])/lastLoop.DH*2;
         if(bx[0]<x1&&bx[2]>x0&&bx[1]<y1&&bx[3]>y0){z.yaw+=((bx[0]+bx[2])/2<(x0+x1)/2?-1:1)*.5;break;}}}}
@@ -1107,7 +1107,6 @@ async function enterGame(countdown){
   await startView();if(S.demo)setupDemoFigs();
   if(!S.demo&&!S.model)setStatus('사람 인식 준비 중…');
   try{S.wake=await navigator.wakeLock.request('screen');}catch(e){}
-  try{document.documentElement.requestFullscreen&&!document.fullscreenElement&&document.documentElement.requestFullscreen().catch(()=>{});}catch(e){}
   if(countdown){const c=$('#count');c.classList.add('on');$('#countT').textContent=(S.match?`라운드 ${S.match.round} — `:'')+'흩어져서 숨으세요!';let n=5;$('#countN').textContent=n;const it=setInterval(()=>{n--;$('#countN').textContent=Math.max(n,0);if(n<=0||S.phase!=='count'){clearInterval(it);c.classList.remove('on');}},1000);}
 }
 function startSolo(){
@@ -1154,7 +1153,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 try{
 const cv=document.getElementById('gun3d');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'high-performance'});
-R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputColorSpace=THREE.SRGBColorSpace;
+R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.outputColorSpace=THREE.SRGBColorSpace;
 R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
 const ENV=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;
 function mkScene(){const sc=new THREE.Scene();sc.environment=ENV;
@@ -1164,9 +1163,9 @@ function mkScene(){const sc=new THREE.Scene();sc.environment=ENV;
 const scene=mkScene();
 const cam=new THREE.PerspectiveCamera(62,1,.01,10);
 const flashL=new THREE.PointLight(0xffa040,0,1.2,2);scene.add(flashL);
-R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;
 const KEY=scene.children.find(o=>o.isDirectionalLight),HEMI=scene.children.find(o=>o.isHemisphereLight);
-KEY.castShadow=true;KEY.shadow.mapSize.set(1024,1024);Object.assign(KEY.shadow.camera,{left:-.3,right:.3,top:.3,bottom:-.3,near:.05,far:3});KEY.shadow.bias=-.0004;KEY.shadow.normalBias=.002;
+KEY.castShadow=true;KEY.shadow.mapSize.set(512,512);Object.assign(KEY.shadow.camera,{left:-.3,right:.3,top:.3,bottom:-.3,near:.05,far:3});KEY.shadow.bias=-.0004;KEY.shadow.normalBias=.002;
 
 /* ---------- 재질 ---------- */
 function tex(draw,w=256,h=256,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
@@ -1465,7 +1464,7 @@ function thumb(k,W=320,H=120){const key=k+W+'x'+H;if(thumbs[key])return thumbs[k
 /* ---------- 실제 방 조명에 맞추기: 카메라 화면을 비추는 빛·반사로 사용 ---------- */
 const envC=document.createElement('canvas');envC.width=128;envC.height=64;const envG=envC.getContext('2d',{willReadFrequently:true});
 const PM=new THREE.PMREMGenerator(R);let envRT=null,envTx=null,envT=-9999;
-function camEnv(t){if(t-envT<1000)return;envT=t;
+function camEnv(t){if(t-envT<3000)return;envT=t;
   try{const v=src();if(!v||(v.videoWidth===0&&!S.demo))return;
     envG.filter='blur(4px)';envG.drawImage(v,0,0,64,64);envG.save();envG.scale(-1,1);envG.drawImage(v,-128,0,64,64);envG.restore();envG.filter='none';
     const gr=envG.createLinearGradient(0,0,0,64);gr.addColorStop(0,'rgba(255,255,255,.25)');gr.addColorStop(.5,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(0,0,0,.25)');envG.fillStyle=gr;envG.fillRect(0,0,128,64);
