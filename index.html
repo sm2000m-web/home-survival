@@ -191,7 +191,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
     ⑦ 체력 100이 0이 되면 탈락, 관전 모드로 바뀌어요. 라운드마다 마지막 1명이 1승!<br>⑧ <b>5판 3승제</b> — 3승 먼저 하면 최종 우승. 라운드가 끝나면 잠깐 뒤 자동으로 다음 판이 시작돼요.<br>
     ※ 실내에서 뛰지 말고 걸어 다니세요. 사람 얼굴 가까이 폰을 대지 마세요.</p>
   </details>
-  <div class="ver">런도르 게임개발 · v1.5</div>
+  <div class="ver">런도르 게임개발 · v1.6</div>
 </section>
 
 <!-- ===== 대기실 ===== -->
@@ -267,7 +267,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
 <script>
 'use strict';
 /* =========================================================
-   우리집 서바이벌 v1.5 — 런도르 게임개발
+   우리집 서바이벌 v1.6 — 런도르 게임개발
    한 파일 게임: 폰 카메라 + 사람·관절 인식(무료 TF.js) + 온라인 대전(무료 공개 중계 서버 MQTT)
    ========================================================= */
 const LIB={
@@ -335,6 +335,7 @@ function me(){return S.players[S.token];}
 function nm(p){return p?p.name:'?';}
 let bigT;
 function big(t){const e=$('#big');e.textContent=t;e.classList.add('show');clearTimeout(bigT);bigT=setTimeout(()=>e.classList.remove('show'),1800);}
+function aiReady(){return !!(S.demo||S.pose||S.model);}
 function setStatus(t){$('#status').textContent=t;}
 function feed(t){const d=document.createElement('div');d.textContent=t;$('#feed').prepend(d);setTimeout(()=>d.remove(),4600);while($('#feed').children.length>4)$('#feed').lastChild.remove();}
 
@@ -807,7 +808,7 @@ function hostData(d){
     let p=S.players[tok];
     if(!p){p=newPlayer(tok,String(d.name).slice(0,8),d.color);if(S.phase!=='lobby'){p.alive=false;p.hp=0;}S.players[tok]=p;}
     p.name=String(d.name).slice(0,8);p.color=d.color;p.online=true;p.seen=Date.now();pushState();
-  }else if(d.t==='ping'){const p=S.players[tok];if(p){p.seen=Date.now();if(!p.online){p.online=true;pushState();}}}
+  }else if(d.t==='ping'){const p=S.players[tok];if(p){p.seen=Date.now();const r=!!d.ready;if(!p.online||p.ready!==r){p.online=true;p.ready=r;if(S.phase==='prep')pushState();}}}
   else if(d.t==='bye'){const p=S.players[tok];if(p){if(S.phase==='lobby')delete S.players[tok];else setOffline(p,'나감');pushState();}}
   else if(d.t==='hit'){hostApplyHit(tok,d.target,d.dmg,d.w);}
   else if(d.t==='pick'){hostPick(tok,d.id);}
@@ -842,7 +843,19 @@ function checkWin(){
 }
 function startRound(){
   S.match.round++;const now=Date.now();for(const p of Object.values(S.players)){p.hp=100;p.alive=p.id===S.token||now-p.seen<30000;}
-  S.winner=null;S.items=[];S.nextItem=Date.now()+12000;S.phase='count';pushState();
+  S.winner=null;S.items=[];S.phase='prep';pushState();
+  // 모든 사람의 사람 인식이 켜질 때까지 기다렸다가 카운트(폰 속도 차이로 불공평하지 않게). 최대 90초
+  const t0=Date.now();
+  const chk=()=>{if(S.phase!=='prep')return;
+    const m=S.players[S.token];if(m)m.ready=aiReady();
+    const ps=Object.values(S.players).filter(p=>p.alive&&(p.id===S.token||p.online)),all=ps.length>=2&&ps.every(p=>p.ready);
+    if(all||Date.now()-t0>90000){if(!all){const t='준비가 늦은 사람이 있어 그대로 시작해요';broadcast({t:'feed',text:t});feed(t);}beginCount();return;}
+    if(m&&m._r!==m.ready){m._r=m.ready;pushState();}
+    S.timers.push(setTimeout(chk,500));};
+  chk();
+}
+function beginCount(){
+  S.nextItem=Date.now()+17000;S.phase='count';pushState();
   let waited=0;
   const go=()=>{if(S.phase!=='count')return;
     const ready=Object.values(S.players).filter(p=>p.alive&&(p.id===S.token||p.online));
@@ -867,7 +880,7 @@ async function joinRoom(){
   netSub(tt.down);
   const join=()=>send({t:'join',name:S.name,color:S.color});join();
   let tries=0;const jt=setInterval(()=>{if(ok||S.mode!=='client'){clearInterval(jt);return;}if(++tries>=7){clearInterval(jt);toast('그 방 코드를 찾을 수 없어요. 방장이 방을 열어 뒀는지 확인해 주세요');leave();return;}join();},1500);
-  S.timers.push(setInterval(()=>{send({t:'ping'});if(ok&&Date.now()-lastDown>16000){toast('방장과 연결이 끊겼어요');leave();}},2000));
+  S.timers.push(setInterval(()=>{send({t:'ping',ready:aiReady()});if(ok&&Date.now()-lastDown>16000){toast('방장과 연결이 끊겼어요');leave();}},2000));
 }
 function sendHit(target,dmg){if(S.mode==='host')hostApplyHit(S.token,target,dmg,S.weapon);else if(S.send)S.send({t:'hit',target,dmg,w:S.weapon});}
 function handleEv(d){
@@ -882,6 +895,9 @@ function handleEv(d){
 function onState(){
   const ph=S.phase,prev=S.prevPhase;S.prevPhase=ph;
   if(ph==='lobby'){if(prev!=='lobby'){show('lobby');$('#over').classList.remove('on');}renderLobby();return;}
+  if(ph==='prep'){if(prev!=='prep'){$('#roundo').classList.remove('on');enterGame(false);}
+    const ps=Object.values(S.players).filter(p=>p.alive),rd=ps.filter(p=>p.id===S.token?aiReady():p.ready).length,c=$('#count');c.classList.add('on');
+    $('#countT').innerHTML=`${S.match?`라운드 ${S.match.round} — `:''}모두 사람 인식 준비 중…<br><small>${ps.map(p=>`${esc(p.name)} ${(p.id===S.token?aiReady():p.ready)?'✅':'⏳'}`).join('  ')}</small>`;$('#countN').textContent=`${rd}/${ps.length}`;}
   if(ph==='count'&&prev!=='count'){$('#roundo').classList.remove('on');enterGame(true);}
   if(ph==='play'&&prev!=='play'&&prev!=='count')enterGame(false);
   if(ph==='play')$('#count').classList.remove('on');
@@ -1032,7 +1048,7 @@ function nmap(hf,w,k){const c=document.createElement('canvas');c.width=c.height=
  const V=(a)=>new THREE.Vector2(a,a);
  Object.assign(M.metal,{normalMap:brushed,normalScale:V(.12),roughness:.4});
  Object.assign(M.steel,{normalMap:brushed,normalScale:V(.15)});
- Object.assign(M.poly,{normalMap:stipple,normalScale:V(.5),roughness:.7});
+ Object.assign(M.poly,{normalMap:stipple,normalScale:V(.22),roughness:.7});
  Object.assign(M.tan,{normalMap:stipple,normalScale:V(.4)});Object.assign(M.olive,{normalMap:stipple,normalScale:V(.4)});
  Object.assign(M.sleeve,{normalMap:weave,normalScale:V(.35)});
  M.glove=new THREE.MeshPhysicalMaterial({color:0x2a2824,roughness:.85,metalness:0,sheen:1,sheenColor:new THREE.Color(0x6a6458),sheenRoughness:.7,normalMap:weave2,normalScale:V(.3)});
@@ -1057,12 +1073,8 @@ function K(p,mat,r,len,y,u0,x=0){const g=new THREE.CapsuleGeometry(r,Math.max(.0
 /* 장갑 낀 손 + 소매 */
 function fist(p,x,y,u,rot=[0,0,0],arm=[.02,-.25,.35],s=1){
   const h=grp(p);h.position.set(x,y,-u);h.rotation.set(...rot);
-  B(h,M.glove,.05*s,.058*s,.07*s,0,-.035*s,0,.022*s);
   for(let i=0;i<4;i++){const L=[.05,.054,.052,.046][i]*s;K(h,M.glove,.0085*s,L,.022*s-i*.0145*s,-.05*s,-.028*s);const kn=new THREE.Mesh(new THREE.SphereGeometry(.0092*s,12,10),M.glove);kn.position.set(-.028*s,.022*s-i*.0145*s,.05*s-L);h.add(kn);}
   K(h,M.glove,.0098*s,.05*s,.022*s,-.045*s,.025*s);
-  const v=new THREE.Vector3(...arm),len=v.length(),g=new THREE.CylinderGeometry(.03*s,.042*s,len,18);g.translate(0,len/2,0);
-  const m=new THREE.Mesh(g,M.sleeve);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());m.position.set(0,-.005,.02*s);h.add(m);
-  const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.031*s,.031*s,.02*s,18),M.glove);cuff.quaternion.copy(m.quaternion);cuff.position.set(0,-.005,.02*s);h.add(cuff);
   return h;}
 
 /* 조준경 */
@@ -1212,6 +1224,7 @@ function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspe
 addEventListener('resize',resize);resize();
 
 const ease=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3);
+const VOFF=[.018,-.03,-.05]; // 총 앞부분만 보이게
 let last=performance.now();
 function loop(t){
   requestAnimationFrame(loop);
@@ -1222,7 +1235,7 @@ function loop(t){
   st.kickV+=(-160*st.kick-16*st.kickV)*dt;st.kick+=st.kickV*dt;
   st.rotV+=(-130*st.rot-15*st.rotV)*dt;st.rot+=st.rotV*dt;st.yaw*=Math.pow(.01,dt);
   st.swap=Math.min(1,st.swap+dt*2.6);st.slide=Math.max(0,st.slide-dt*14);
-  const vm=cur.vm,vr=cur.vr;let x=vm[0],y=vm[1],z=vm[2],rx=vr[0],ry=vr[1],rz=vr[2];
+  const vm=cur.vm,vr=cur.vr;let x=vm[0]+VOFF[0],y=vm[1]+VOFF[1],z=vm[2]+VOFF[2],rx=vr[0],ry=vr[1],rz=vr[2];
   y+=Math.sin(t/950)*.0022;x+=Math.sin(t/1500)*.0016;rz+=Math.sin(t/1500)*.006;
   z+=st.kick*.045;rx+=st.rot*.1;y+=st.rot*.006;ry+=st.yaw;
   // 장전 동작
