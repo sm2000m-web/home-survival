@@ -201,7 +201,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
     ⑦ 체력 100이 0이 되면 탈락, 관전 모드로 바뀌어요. 라운드마다 마지막 1명이 1승!<br>⑧ <b>5판 3승제</b> — 3승 먼저 하면 최종 우승. 라운드가 끝나면 잠깐 뒤 자동으로 다음 판이 시작돼요.<br>
     ※ 실내에서 뛰지 말고 걸어 다니세요. 사람 얼굴 가까이 폰을 대지 마세요.</p>
   </details>
-  <div class="ver">런도르 게임개발 · v1.11</div>
+  <div class="ver">런도르 게임개발 · v1.12</div>
 </section>
 
 <!-- ===== 대기실 ===== -->
@@ -283,7 +283,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
 <script>
 'use strict';
 /* =========================================================
-   우리집 서바이벌 v1.11 — 런도르 게임개발
+   우리집 서바이벌 v1.12 — 런도르 게임개발
    한 파일 게임: 폰 카메라 + 사람·관절 인식(무료 TF.js) + 온라인 대전(무료 공개 중계 서버 MQTT)
    ========================================================= */
 const LIB={
@@ -1411,7 +1411,9 @@ function loop(t){
   st.kickV+=(-160*st.kick-16*st.kickV)*dt;st.kick+=st.kickV*dt;
   st.rotV+=(-130*st.rot-15*st.rotV)*dt;st.rot+=st.rotV*dt;st.yaw*=Math.pow(.01,dt);
   st.swap=Math.min(1,st.swap+dt*2.6);st.slide=Math.max(0,st.slide-dt*14);
-  const vm=cur.vm,vr=cur.vr;let x=vm[0]+VOFF[0],y=vm[1]+VOFF[1],z=vm[2]+VOFF[2],rx=vr[0],ry=vr[1],rz=vr[2];
+  const vm=cur.vm,vr=cur.vr;let x=vm[0]+VOFF[0],y=vm[1]+VOFF[1],z=vm[2]+VOFF[2],rz=vr[2];
+  // 총구가 화면 가운데 조준점(앞쪽 8m)을 정확히 향하게 각도 계산
+  const my=y+(cur.muzzle[1]||0),AD=8,hz=AD+z;let ry=Math.atan2(x,hz),rx=Math.atan2(-my,Math.hypot(x,hz));
   y+=Math.sin(t/950)*.0022;x+=Math.sin(t/1500)*.0016;rz+=Math.sin(t/1500)*.006;
   z+=st.kick*.045;rx+=st.rot*.1;y+=st.rot*.006;ry+=st.yaw;
   // 장전 동작
