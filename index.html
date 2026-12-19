@@ -201,7 +201,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
     ⑦ 체력 100이 0이 되면 탈락, 관전 모드로 바뀌어요. 라운드마다 마지막 1명이 1승!<br>⑧ <b>5판 3승제</b> — 3승 먼저 하면 최종 우승. 라운드가 끝나면 잠깐 뒤 자동으로 다음 판이 시작돼요.<br>
     ※ 실내에서 뛰지 말고 걸어 다니세요. 사람 얼굴 가까이 폰을 대지 마세요.</p>
   </details>
-  <div class="ver">런도르 게임개발 · v1.9</div>
+  <div class="ver">런도르 게임개발 · v1.10</div>
 </section>
 
 <!-- ===== 대기실 ===== -->
@@ -283,7 +283,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
 <script>
 'use strict';
 /* =========================================================
-   우리집 서바이벌 v1.9 — 런도르 게임개발
+   우리집 서바이벌 v1.10 — 런도르 게임개발
    한 파일 게임: 폰 카메라 + 사람·관절 인식(무료 TF.js) + 온라인 대전(무료 공개 중계 서버 MQTT)
    ========================================================= */
 const LIB={
@@ -911,7 +911,7 @@ function zReset(){zInit();S.items=[];S.nextItem=Date.now()+6000;
 function zBig(t){big(t);if(S.mode==='host')broadcast({t:'big',text:t});}
 function zAlive(){return Object.values(S.players).filter(p=>p.alive&&(p.id===S.token||p.online));}
 function zSpawn(boss){const Z=S.z,yaw=(Math.random()*2-1)*(boss?.6:1.35),hp=boss?500:100,a=zAlive(),tg=a.length?a[Math.floor(Math.random()*a.length)].id:S.token;
-  Z.list.push({id:'z'+Math.random().toString(36).slice(2,7),yaw,dist:boss?7.5:6.5+Math.random()*2,hp,max:hp,boss:!!boss,v:Math.random(),sp:zWave(Z.wave).speed*(boss?.7:(.8+Math.random()*.4)),atkT:0,dead:false,tgt:tg});if(!boss)Z.spawned++;}
+  Z.list.push({id:'z'+Math.random().toString(36).slice(2,7),yaw,dist:boss?20:12+Math.random()*8,hp,max:hp,boss:!!boss,v:Math.random(),sp:zWave(Z.wave).speed*(boss?.7:(.8+Math.random()*.4)),atkT:0,dead:false,tgt:tg});if(!boss)Z.spawned++;}
 function zDamage(id,v,tok){const Z=S.z;if(!Z)return;const z=Z.list.find(q=>q.id===id);if(!z||z.dead)return;
   z.hp-=v;SFX.splat();if(z.hp<=0){z.dead=true;Z.kills++;const p=S.players[tok||S.token];if(p&&S.mode!=='solo')p.kills++;G3('zFx',id,'die');setTimeout(()=>{Z.list=Z.list.filter(q=>q!==z);},1200);}else G3('zFx',id,'hit');
   if(S.mode==='host')zSync();renderHUD();}
@@ -948,7 +948,7 @@ function zombieFrame(dt){
     }
   }
   for(const z of Z.list){if(z.dead)continue;
-    const stop=z.boss?1.3:.9;if(z.dist>stop){z.dist=Math.max(stop,z.dist-z.sp*dt);continue;}
+    const stop=z.boss?1.3:.9;if(z.dist>stop){z.dist=Math.max(stop,z.dist-z.sp*(z.dist>7?1.8:1)*dt);continue;}
     if(now<z.atkT)continue;z.atkT=now+(z.boss?1600:1300);G3('zFx',z.id,'atk');if(!auth)continue;
     let tg=S.mode==='solo'?me():S.players[z.tgt];
     if(!tg||!tg.alive){const a=zAlive();if(!a.length)continue;tg=a[Math.floor(Math.random()*a.length)];z.tgt=tg.id;}
@@ -1484,7 +1484,7 @@ function gyroStep(dt){ // 폰을 돌리면 총이 살짝 늦게 따라옴(손에
 const world=new THREE.Scene();world.environment=ENV;
 world.add(new THREE.HemisphereLight(0xffffff,0x504030,1));const wk=new THREE.DirectionalLight(0xffffff,1.6);wk.position.set(1,3,1);world.add(wk);
 const wcam=new THREE.PerspectiveCamera(62,1,.05,50);
-const eul=new THREE.Euler(),qa=new THREE.Quaternion(),q1=new THREE.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5)),zee=new THREE.Vector3(0,0,1);
+let wq0=false;const qT=new THREE.Quaternion(),eul=new THREE.Euler(),qa=new THREE.Quaternion(),q1=new THREE.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5)),zee=new THREE.Vector3(0,0,1);
 const kitMats={white:new THREE.MeshPhysicalMaterial({color:0xf2f2ee,roughness:.35,clearcoat:.6,clearcoatRoughness:.3}),red:new THREE.MeshStandardMaterial({color:0xd8141c,roughness:.45,emissive:0x400000}),
   grey:new THREE.MeshStandardMaterial({color:0x8a8f96,metalness:.7,roughness:.35}),
   ring:new THREE.MeshBasicMaterial({color:0x35ff7a,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),
@@ -1513,12 +1513,13 @@ function worldStep(t,dt){
   // 화면에 보이는 카메라와 같은 시야각(확대 포함)
   const z=(typeof S!=='undefined'&&S.zoom)||1,base=62;wcam.fov=2*Math.atan(Math.tan(base*Math.PI/360)/z)*180/Math.PI;wcam.aspect=innerWidth/innerHeight;wcam.updateProjectionMatrix();
   if(OR.ok){const so=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*Math.PI/180;
-    eul.set(OR.b*Math.PI/180,OR.a*Math.PI/180,-OR.g*Math.PI/180,'YXZ');wcam.quaternion.setFromEuler(eul);wcam.quaternion.multiply(q1);wcam.quaternion.multiply(qa.setFromAxisAngle(zee,-so));}
-  else{wcam.quaternion.setFromEuler(eul.set(-.42,0,0,'YXZ'));}
+    eul.set(OR.b*Math.PI/180,OR.a*Math.PI/180,-OR.g*Math.PI/180,'YXZ');qT.setFromEuler(eul);qT.multiply(q1);qT.multiply(qa.setFromAxisAngle(zee,-so));}
+  else{qT.setFromEuler(eul.set(0,0,0,'YXZ'));} // 센서 없으면 폰을 똑바로 든 것으로 봄(아래로 숙인 것으로 보면 좀비가 떠 보임)
+  if(!wq0){wcam.quaternion.copy(qT);wq0=true;}else wcam.quaternion.slerp(qT,Math.min(1,dt*14)); // 센서 떨림을 부드럽게: 멀리 있는 좀비가 위아래로 튀지 않게
   wcam.position.set(0,0,0);wcam.updateMatrixWorld();
   aimId=null;dirAng=null;let best=1e9,near=1e9;
   for(const it of itemList){const m=kits.get(it.id);if(!m)continue;
-    const yaw=OR.ok?it.yaw-A0:((it.yaw%1.2)-.6)*.5,dist=it.dist;m.position.set(Math.sin(yaw)*dist,-1.25,-Math.cos(yaw)*dist);
+    const yaw=OR.ok?it.yaw-A0:((it.yaw%1.2)-.6)*.5,dist=OR.ok?it.dist:it.dist*2+1;m.position.set(Math.sin(yaw)*dist,-1.25,-Math.cos(yaw)*dist);
     m.userData.b.position.y=(it.type==='gun'?.16:.1)+Math.sin(t/400+it.yaw*7)*.025;m.userData.b.rotation.y=t/1400+it.yaw;m.userData.ring.material.opacity=.35+Math.sin(t/250)*.2;
     tmp.copy(m.position);tmp.y+=.14;tmp.project(wcam);
     const onScr=tmp.z<1&&Math.abs(tmp.x)<1&&Math.abs(tmp.y)<1,d=Math.hypot(tmp.x*wcam.aspect,tmp.y);
@@ -1558,7 +1559,7 @@ function zYaw(y){return OR.ok?y-A0:y*.3;}
 function zombStep(t,dt){zDirA=null;let near=1e9,vis=false;
   for(const z of zList){const m=zombs.get(z.id);if(!m)continue;const u=m.userData,y=zYaw(z.yaw);
     m.position.set(Math.sin(y)*z.dist,-1.25,-Math.cos(y)*z.dist);m.rotation.y=Math.atan2(-m.position.x,-m.position.z);
-    const ph=t/1000*z.sp*7+u.ph;
+    const ph=t/1000*z.sp*(z.dist>7?1.8:1)*7+u.ph;
     if(u.die>0){u.die=Math.min(1,u.die+dt*1.8);u.b.rotation.x=-u.die*Math.PI/2;u.b.position.y=-u.die*.1;}
     else{u.legs[0].rotation.x=Math.sin(ph)*.45;u.legs[1].rotation.x=-Math.sin(ph)*.45;u.b.rotation.z=Math.sin(ph)*.06;u.b.position.y=Math.abs(Math.cos(ph))*.03;
       u.arms[0].rotation.x=-1.4+Math.sin(ph*.7)*.12-u.atk*.6;u.arms[1].rotation.x=-1.4-Math.sin(ph*.7)*.12-u.atk*.6;u.b.rotation.x=.12+u.atk*.25;u.hd.rotation.x=Math.sin(ph*.5)*.15;}
