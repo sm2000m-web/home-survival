@@ -201,7 +201,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
     ⑦ 체력 100이 0이 되면 탈락, 관전 모드로 바뀌어요. 라운드마다 마지막 1명이 1승!<br>⑧ <b>5판 3승제</b> — 3승 먼저 하면 최종 우승. 라운드가 끝나면 잠깐 뒤 자동으로 다음 판이 시작돼요.<br>
     ※ 실내에서 뛰지 말고 걸어 다니세요. 사람 얼굴 가까이 폰을 대지 마세요.</p>
   </details>
-  <div class="ver">런도르 게임개발 · v1.12</div>
+  <div class="ver">런도르 게임개발 · v1.13</div>
 </section>
 
 <!-- ===== 대기실 ===== -->
@@ -283,7 +283,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
 <script>
 'use strict';
 /* =========================================================
-   우리집 서바이벌 v1.12 — 런도르 게임개발
+   우리집 서바이벌 v1.13 — 런도르 게임개발
    한 파일 게임: 폰 카메라 + 사람·관절 인식(무료 TF.js) + 온라인 대전(무료 공개 중계 서버 MQTT)
    ========================================================= */
 const LIB={
@@ -786,6 +786,8 @@ function itemFrame(dt){
   const key=list.map(i=>i.id).join(',');if(key!==lastItemsKey){lastItemsKey=key;G3('items',list);}
   const id=list.length?G3('aimItem'):null,m=me(),pr=$('#pick'),ar=$('#itemArrow');
   const dir=list.length?G3('itemDir'):null;ar.style.display=dir==null?'none':'block';if(dir!=null)ar.style.transform=`rotate(${dir}rad)`;
+  const far=list.length&&!id?G3('aimFar'):null;
+  if(far&&m&&m.alive){pickHold=0;pr.style.display='block';pr.style.setProperty('--p',0);const fi=list.find(i=>i.id===far.id)||{};pr.querySelector('b').textContent=`${fi.type==='gun'?W[fi.gun].name:'구급상자'} · ${far.d.toFixed(0)}m — 걸어서 가까이 가세요`;return;}
   if(!id||!m||!m.alive){pickHold=0;pr.style.display='none';return;}
   pr.style.display='block';
   const it=list.find(i=>i.id===id)||{},isGun=it.type==='gun';
@@ -893,18 +895,18 @@ function hostTick(){let ch=false;const now=Date.now();
   if(ch||++hb%2===0)pushState();}
 function gotGun(k){if(!W[k])return;S.owned.add(k);S.ammo[k]=W[k].mag;setWeapon(k);big(`${W[k].name} 획득!`);vib([60,40,60]);}
 const HEAL=35;
-function newItem(){const kit=Math.random()<.35;return{id:Math.random().toString(36).slice(2,8),type:kit?'kit':'gun',gun:kit?null:DROPS[Math.floor(Math.random()*DROPS.length)],yaw:(Math.random()*2-1)*1.2,dist:1.2+Math.random()*1.2};}
+function newItem(){const kit=Math.random()<.35;return{id:Math.random().toString(36).slice(2,8),type:kit?'kit':'gun',gun:kit?null:DROPS[Math.floor(Math.random()*DROPS.length)],yaw:(Math.random()*2-1)*Math.PI,dist:4+Math.random()*11};}
 function soloPick(id){const i=S.items.findIndex(x=>x.id===id);if(i<0)return;const it=S.items.splice(i,1)[0],p=me();
   if(it.type==='gun'){feed(`${W[it.gun].name} 획득`);gotGun(it.gun);}else{const add=Math.min(HEAL,100-p.hp);p.hp+=add;feed(`구급상자 +${add}`);big(`체력 +${add}`);}renderHUD();}
 function soloItems(){if(S.mode!=='solo'||S.phase!=='play'||!S.z||S.z.state==='over')return;const now=Date.now();if(S.items.length<4&&now>S.nextItem){const it=newItem();S.items.push(it);S.nextItem=now+7000+Math.random()*5000;
-  const t=it.type==='kit'?'바닥에 구급상자가 생겼어요! 화살표 쪽 바닥을 비춰 보세요':`바닥에 ${W[it.gun].name}이(가) 떨어졌어요! 화살표 쪽 바닥을 비춰 보세요`;feed(t);toast(t);}}
+  const t=it.type==='kit'?'어딘가에 구급상자가 떨어졌어요! 초록 화살표 쪽으로 걸어가세요':`어딘가에 ${W[it.gun].name}이(가) 떨어졌어요! 초록 화살표 쪽으로 걸어가세요`;feed(t);toast(t);}}
 /* ---------- 혼자 연습: 좀비 웨이브 1~10 ---------- */
 // 맞은 부위로 정함: 머리 1발, 몸통(심장) 2발, 팔다리 4발. 저격·지정사수 몸통 1발, 산탄은 붙으면 강함, 불은 가까이서 계속 지져야 함
 function zHitVal(k,part,dist){const base=part==='head'?100:part==='body'?50:25;
   if(k==='fl')return dist>3.4?0:base*.14;
   let m=1;if(k==='sr'||k==='dmr')m=part==='head'?1:2;if(k==='sg')m=dist<3?1.6:dist<5?1:.5;return base*m;}
 const ZMAX=10;
-function zWave(w){return{count:3+w*3,speed:.38+w*.05,gap:Math.max(.7,2.4-w*.17),max:Math.min(3+w,12),atk:5+w};}
+function zWave(w){return{count:3+w*3,speed:.45+w*.16,gap:Math.max(.7,2.4-w*.17),max:Math.min(3+w,12),atk:5+w};}
 function zIsMode(){return S.mode==='solo'||(S.gm==='coop'&&(S.mode==='host'||S.mode==='client'));}
 function zInit(){S.z={wave:1,state:'break',until:Date.now()+4000,list:[],spawned:0,kills:0,nextSpawn:0,nextAv:0,boss:0};}
 function zReset(){zInit();S.items=[];S.nextItem=Date.now()+6000;
@@ -949,7 +951,7 @@ function zombieFrame(dt){
     }
   }
   for(const z of Z.list){if(z.dead)continue;
-    const stop=z.boss?1.3:.9;if(z.dist>stop){z.dist=Math.max(stop,z.dist-z.sp*(z.dist>7?1.8:1)*dt);continue;}
+    const stop=z.boss?1.3:.9;if(z.dist>stop){z.dist=Math.max(stop,z.dist-z.sp*(z.dist>7?1.5:1)*dt);continue;}
     if(now<z.atkT)continue;z.atkT=now+(z.boss?1600:1300);G3('zFx',z.id,'atk');if(!auth)continue;
     let tg=S.mode==='solo'?me():S.players[z.tgt];
     if(!tg||!tg.alive){const a=zAlive();if(!a.length)continue;tg=a[Math.floor(Math.random()*a.length)];z.tgt=tg.id;}
@@ -1476,7 +1478,8 @@ function camEnv(t){if(t-envT<1000)return;envT=t;
 /* ---------- 폰 방향(자이로) ---------- */
 const OR={a:0,b:90,g:0,ok:false,pa:null,pb:null};
 addEventListener('deviceorientation',e=>{if(e.alpha==null)return;OR.a=e.alpha;OR.b=e.beta;OR.g=e.gamma;OR.ok=true;});
-function askGyro(){try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{});}catch(e){}}
+function askGyro(){try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{});}catch(e){}
+  try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().catch(()=>{});}catch(e){}}
 const SW={x:0,y:0,rx:0,ry:0,vy:0,vp:0};
 function gyroStep(dt){ // 폰을 돌리면 총이 살짝 늦게 따라옴(손에 든 무게감)
   if(!OR.ok||!dt)return;let dy=OR.pa==null?0:OR.a-OR.pa,dp=OR.pb==null?0:OR.b-OR.pb;if(dy>180)dy-=360;if(dy<-180)dy+=360;OR.pa=OR.a;OR.pb=OR.b;
@@ -1502,7 +1505,14 @@ function makeKit(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);
   const ring=new THREE.Mesh(new THREE.RingGeometry(.3,.34,48),kitMats.ring);ring.rotation.x=-Math.PI/2;ring.position.y=.004;g.add(ring);
   g.userData={b,ring};return g;}
 const kits=new Map();let itemList=[],aimId=null,dirAng=null,A0=0;
-function anchor(){A0=OR.ok?OR.a*Math.PI/180:0;}
+function anchor(){A0=OR.ok?OR.a*Math.PI/180:0;POS.x=POS.z=0;}
+// 걸음 세기: 폰 흔들림(가속도)으로 한 걸음마다 폰이 향한 쪽으로 0.65m 이동 → 바닥 아이템까지 걸어가야 함
+const POS={x:0,z:0,ok:false,steps:0},fw=new THREE.Vector3();let accLP=9.8,accHi=false,lastStep=0;
+addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;POS.ok=true;
+  const m=Math.hypot(a.x,a.y,a.z),now=performance.now();accLP+=(m-accLP)*.3;
+  if(!accHi&&accLP>11&&now-lastStep>320){accHi=true;lastStep=now;fw.set(0,0,-1).applyQuaternion(wcam.quaternion);fw.y=0;if(fw.lengthSq()>1e-4){fw.normalize();POS.x+=fw.x*.65;POS.z+=fw.z*.65;POS.steps++;}}
+  else if(accHi&&accLP<10.2)accHi=false;});
+let aimFar=null;
 function makeGunDrop(k){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const o=build(k,false);o.g.rotation.y=Math.PI/2;o.g.scale.setScalar(1.7);b.add(o.g);
   const bx=new THREE.Box3().setFromObject(o.g),c=bx.getCenter(new THREE.Vector3());o.g.position.sub(c);
   const sh=new THREE.Mesh(new THREE.CircleGeometry(.3,32),kitMats.shadow);sh.rotation.x=-Math.PI/2;sh.position.y=.002;g.add(sh);
@@ -1520,13 +1530,13 @@ function worldStep(t,dt){
   else{qT.setFromEuler(eul.set(0,0,0,'YXZ'));} // 센서 없으면 폰을 똑바로 든 것으로 봄(아래로 숙인 것으로 보면 좀비가 떠 보임)
   if(!wq0){wcam.quaternion.copy(qT);wq0=true;}else wcam.quaternion.slerp(qT,Math.min(1,dt*14)); // 센서 떨림을 부드럽게: 멀리 있는 좀비가 위아래로 튀지 않게
   wcam.position.set(0,0,0);wcam.updateMatrixWorld();
-  aimId=null;dirAng=null;let best=1e9,near=1e9;
+  aimId=null;aimFar=null;dirAng=null;let best=1e9,near=1e9;
   for(const it of itemList){const m=kits.get(it.id);if(!m)continue;
-    const yaw=OR.ok?it.yaw-A0:((it.yaw%1.2)-.6)*.5,dist=OR.ok?it.dist:it.dist*2+1;m.position.set(Math.sin(yaw)*dist,-1.25,-Math.cos(yaw)*dist);
+    const walk=POS.ok&&OR.ok,yaw=OR.ok?it.yaw-A0:((it.yaw%1.2)-.6)*.5,dist=walk?it.dist:OR.ok?1.2+(it.dist-4)*.11:2.6+(it.dist-4)*.2;m.position.set(Math.sin(yaw)*dist-(walk?POS.x:0),-1.25,-Math.cos(yaw)*dist-(walk?POS.z:0));const hd=Math.hypot(m.position.x,m.position.z);
     m.userData.b.position.y=(it.type==='gun'?.16:.1)+Math.sin(t/400+it.yaw*7)*.025;m.userData.b.rotation.y=t/1400+it.yaw;m.userData.ring.material.opacity=.35+Math.sin(t/250)*.2;
     tmp.copy(m.position);tmp.y+=.14;tmp.project(wcam);
     const onScr=tmp.z<1&&Math.abs(tmp.x)<1&&Math.abs(tmp.y)<1,d=Math.hypot(tmp.x*wcam.aspect,tmp.y);
-    if(onScr&&d<.22*Math.max(1,z*.6)&&d<best){best=d;aimId=it.id;}
+    if(onScr&&d<.22*Math.max(1,z*.6)+(hd>2.5?.1:0)&&d<best){best=d;if(POS.ok&&OR.ok&&hd>2.2){aimFar={id:it.id,d:hd};}else{aimId=it.id;aimFar=null;}}
     if(onScr)near=-1;
     else if(near>=0){const v=m.position.clone().applyMatrix4(wcam.matrixWorldInverse);const a=Math.atan2(v.x,v.y);const ad=Math.abs(Math.atan2(v.x,-v.z));if(ad<near){near=ad;dirAng=a;}}}
   if(near<0)dirAng=null;zombStep(t,dt);}
@@ -1562,7 +1572,7 @@ function zYaw(y){return OR.ok?y-A0:y*.3;}
 function zombStep(t,dt){zDirA=null;let near=1e9,vis=false;
   for(const z of zList){const m=zombs.get(z.id);if(!m)continue;const u=m.userData,y=zYaw(z.yaw);
     m.position.set(Math.sin(y)*z.dist,-1.25,-Math.cos(y)*z.dist);m.rotation.y=Math.atan2(-m.position.x,-m.position.z);
-    const ph=t/1000*z.sp*(z.dist>7?1.8:1)*7+u.ph;
+    const ph=t/1000*Math.min(2.2,z.sp*(z.dist>7?1.5:1))*7+u.ph;
     if(u.die>0){u.die=Math.min(1,u.die+dt*1.8);u.b.rotation.x=-u.die*Math.PI/2;u.b.position.y=-u.die*.1;}
     else{u.legs[0].rotation.x=Math.sin(ph)*.45;u.legs[1].rotation.x=-Math.sin(ph)*.45;u.b.rotation.z=Math.sin(ph)*.06;u.b.position.y=Math.abs(Math.cos(ph))*.03;
       u.arms[0].rotation.x=-1.4+Math.sin(ph*.7)*.12-u.atk*.6;u.arms[1].rotation.x=-1.4-Math.sin(ph*.7)*.12-u.atk*.6;u.b.rotation.x=.12+u.atk*.25;u.hd.rotation.x=Math.sin(ph*.5)*.15;}
@@ -1584,7 +1594,7 @@ function zScreen(){const out={},bx=new THREE.Box3();for(const [id,m] of zombs){b
   if(c.some(q=>q[2]>1))continue;out[id]=[Math.min(...c.map(q=>q[0])),Math.min(...c.map(q=>q[1])),Math.max(...c.map(q=>q[0])),Math.max(...c.map(q=>q[1]))];}return out;}
 function _orient(a,b,g){OR.a=a;OR.b=b;OR.g=g;OR.ok=true;}
 
-window.Gun3D={anchor,zombies,zFx,zHit,zScreen,zDir:()=>zDirA,set,fire,reload,show,thumb,items,askGyro,aimItem:()=>aimId,itemDir:()=>dirAng,gyro:()=>OR.ok,_orient,_cur:()=>cur,_cam:cam};
+window.Gun3D={anchor,aimFar:()=>aimFar,pos:()=>POS,zombies,zFx,zHit,zScreen,zDir:()=>zDirA,set,fire,reload,show,thumb,items,askGyro,aimItem:()=>aimId,itemDir:()=>dirAng,gyro:()=>OR.ok,_orient,_cur:()=>cur,_cam:cam};
 window.dispatchEvent(new Event('gun3d-ready'));
 }catch(e){console.warn('3D 총을 못 켰어요(그림 총으로 대신 표시):',e);}
 </script>
