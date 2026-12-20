@@ -72,6 +72,8 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
 #pick b{display:block;margin-top:6px;font-size:13px;color:#fff;text-shadow:0 1px 3px #000}
 #itemArrow{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;display:none}
 #itemArrow span{position:absolute;left:-17px;top:calc(-34vmin - 17px);width:34px;height:34px;border-radius:50%;background:#35ff7acc;color:#063;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 0 12px #35ff7a}
+#doorP{position:absolute;left:12px;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:30;display:none;background:#151c25e6;border:1px solid #ff5a4066;border-radius:16px;padding:12px 14px;color:#fff;text-align:center}
+#doorP.on{display:block}#doorP p{margin:0 0 10px;font-size:14px;line-height:1.45}#doorP .row{display:flex;gap:8px}#doorP button{flex:1;padding:12px 6px;border-radius:12px;border:0;font-weight:800;font-size:15px;color:#fff;background:#c0392b}#doorP button.g{background:#2f7d32}#doorP button.s{flex:.6;background:#46505c}
 #zArrow{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;display:none}
 #zArrow span{position:absolute;left:-17px;top:calc(-30vmin - 17px);width:34px;height:34px;border-radius:50%;background:#ff3b3bcc;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 0 12px #ff3b3b;font-size:18px}
 #zArrow span::after{content:'';position:absolute;top:-9px;left:11px;border:6px solid transparent;border-bottom:8px solid #ff3b3b}
@@ -201,7 +203,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
     ⑦ 체력 100이 0이 되면 탈락, 관전 모드로 바뀌어요. 라운드마다 마지막 1명이 1승!<br>⑧ <b>5판 3승제</b> — 3승 먼저 하면 최종 우승. 라운드가 끝나면 잠깐 뒤 자동으로 다음 판이 시작돼요.<br>
     ※ 실내에서 뛰지 말고 걸어 다니세요. 사람 얼굴 가까이 폰을 대지 마세요.</p>
   </details>
-  <div class="ver">런도르 게임개발 · v1.14</div>
+  <div class="ver">런도르 게임개발 · v1.15</div>
 </section>
 
 <!-- ===== 대기실 ===== -->
@@ -248,6 +250,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
   <div id="pick"><i></i><b>구급상자 줍는 중…</b></div>
   <div id="itemArrow"><span>✚</span></div>
   <div id="zArrow"><span>☠</span></div>
+  <div id="doorP"><p><b>🚪 좀비가 들어올 곳 정하기</b><br>방문·복도 쪽 <b>바닥</b>에 조준점을 맞추고 아래 버튼을 누르세요 (1~3곳). 좀비는 그곳에서 나와 바닥으로 걸어와요.</p><div class="row"><button id="doorAdd">여기서 나와 (0/3)</button><button class="s" id="doorClr">다시</button><button class="g" id="doorDone">시작</button></div></div>
   <svg id="hitm" viewBox="0 0 44 44"><g stroke="#fff" stroke-width="3" stroke-linecap="round"><line x1="6" y1="6" x2="16" y2="16"/><line x1="38" y1="6" x2="28" y2="16"/><line x1="6" y1="38" x2="16" y2="28"/><line x1="38" y1="38" x2="28" y2="28"/></g></svg>
   <div id="flash"></div>
 
@@ -283,7 +286,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
 <script>
 'use strict';
 /* =========================================================
-   우리집 서바이벌 v1.14 — 런도르 게임개발
+   우리집 서바이벌 v1.15 — 런도르 게임개발
    한 파일 게임: 폰 카메라 + 사람·관절 인식(무료 TF.js) + 온라인 대전(무료 공개 중계 서버 MQTT)
    ========================================================= */
 const LIB={
@@ -895,7 +898,8 @@ function hostTick(){let ch=false;const now=Date.now();
   if(ch||++hb%2===0)pushState();}
 function gotGun(k){if(!W[k])return;S.owned.add(k);S.ammo[k]=W[k].mag;setWeapon(k);big(`${W[k].name} 획득!`);vib([60,40,60]);}
 const HEAL=35;
-function newItem(){const kit=Math.random()<.35;return{id:Math.random().toString(36).slice(2,8),type:kit?'kit':'gun',gun:kit?null:DROPS[Math.floor(Math.random()*DROPS.length)],yaw:(Math.random()*2-1)*Math.PI,dist:4+Math.random()*11};}
+function newItem(){const kit=Math.random()<.35,DR=zIsMode()?(G3('doors')||[]):[];return{id:Math.random().toString(36).slice(2,8),type:kit?'kit':'gun',gun:kit?null:DROPS[Math.floor(Math.random()*DROPS.length)],yaw:(Math.random()*2-1)*Math.PI,dist:2.5+Math.random()*4.5,
+  door:DR.length?Math.floor(Math.random()*DR.length):null,f:.3+Math.random()*.5,lat:(Math.random()-.5)*1.4};}
 function soloPick(id){const i=S.items.findIndex(x=>x.id===id);if(i<0)return;const it=S.items.splice(i,1)[0],p=me();
   if(it.type==='gun'){feed(`${W[it.gun].name} 획득`);gotGun(it.gun);}else{const add=Math.min(HEAL,100-p.hp);p.hp+=add;feed(`구급상자 +${add}`);big(`체력 +${add}`);}renderHUD();}
 function soloItems(){if(S.mode!=='solo'||S.phase!=='play'||!S.z||S.z.state==='over')return;const now=Date.now();if(S.items.length<4&&now>S.nextItem){const it=newItem();S.items.push(it);S.nextItem=now+7000+Math.random()*5000;
@@ -913,8 +917,17 @@ function zReset(){zInit();S.items=[];S.nextItem=Date.now()+6000;
   const m=me();if(m){m.hp=100;m.alive=true;}big('좀비가 몰려와요! 1레벨 시작');renderHUD();}
 function zBig(t){big(t);if(S.mode==='host')broadcast({t:'big',text:t});}
 function zAlive(){return Object.values(S.players).filter(p=>p.alive&&(p.id===S.token||p.online));}
-function zSpawn(boss){const Z=S.z,yaw=(Math.random()*2-1)*(boss?.6:1.35),hp=boss?500:100,a=zAlive(),tg=a.length?a[Math.floor(Math.random()*a.length)].id:S.token;
-  Z.list.push({id:'z'+Math.random().toString(36).slice(2,7),yaw,dist:boss?20:12+Math.random()*8,hp,max:hp,boss:!!boss,v:Math.random(),sp:zWave(Z.wave).speed*(boss?.7:(.8+Math.random()*.4)),atkT:0,dead:false,tgt:tg});if(!boss)Z.spawned++;}
+function zSpawn(boss){const Z=S.z,hp=boss?500:100,a=zAlive(),tg=a.length?a[Math.floor(Math.random()*a.length)].id:S.token,DR=G3('doors')||[];
+  // 집 안이라 멀리(벽 너머)서 나오면 떠 보임 → 지정한 문 바닥에서 나옴. 문을 안 정했으면 방 크기(4~7m) 안에서
+  let yaw,dist,door=null,d0=null;if(DR.length){door=Math.floor(Math.random()*DR.length);d0=Math.max(1.6,DR[door].d);dist=d0;yaw=(Math.random()-.5)*(boss?.2:.7);}
+  else{yaw=(Math.random()*2-1)*(boss?.6:1.35);dist=boss?7:4.5+Math.random()*2.5;}
+  Z.list.push({id:'z'+Math.random().toString(36).slice(2,7),yaw,dist,door,d0,hp,max:hp,boss:!!boss,v:Math.random(),sp:zWave(Z.wave).speed*(boss?.7:(.8+Math.random()*.4)),atkT:0,dead:false,tgt:tg});if(!boss)Z.spawned++;}
+function doorTxt(){const n=(G3('doors')||[]).length;$('#doorAdd').textContent=`여기서 나와 (${n}/3)`;}
+function doorOpen(){if(!zIsMode()||!G3('gyro')||(G3('doors')||[]).length){return;}S.doorUI=true;$('#doorP').classList.add('on');G3('doorAim',true);doorTxt();}
+function doorClose(){S.doorUI=false;$('#doorP').classList.remove('on');G3('doorAim',false);}
+$('#doorAdd').onclick=()=>{const r=G3('doorAdd');if(!r){toast('조준점을 문·복도 쪽 바닥에 맞춰 주세요 (1~15m)');return;}SFX.reload('pistol',200);vib(40);toast(`${r.n}번째 문 지정 · ${r.d.toFixed(1)}m`);doorTxt();if(r.n>=3)doorClose();};
+$('#doorClr').onclick=()=>{G3('doorClear');doorTxt();};
+$('#doorDone').onclick=()=>{if(!(G3('doors')||[]).length)toast('문을 안 정해서 방 안 가까운 곳에서 나와요');doorClose();};
 function zDamage(id,v,tok){const Z=S.z;if(!Z)return;const z=Z.list.find(q=>q.id===id);if(!z||z.dead)return;
   z.hp-=v;SFX.splat();if(z.hp<=0){z.dead=true;Z.kills++;const p=S.players[tok||S.token];if(p&&S.mode!=='solo')p.kills++;G3('zFx',id,'die');setTimeout(()=>{Z.list=Z.list.filter(q=>q!==z);},1200);}else G3('zFx',id,'hit');
   if(S.mode==='host')zSync();renderHUD();}
@@ -938,6 +951,7 @@ function zombieFrame(dt){
   if(!on){G3('zombies',[]);ar.style.display='none';return;}
   const auth=S.mode!=='client',now=Date.now(),W8=zWave(Z.wave);
   if(auth){
+    if(S.doorUI&&S.mode==='solo'&&Z.state==='break')Z.until=Math.max(Z.until,now+2500);
     if(Z.state==='break'&&now>Z.until){Z.state='wave';Z.spawned=0;Z.boss=0;Z.nextSpawn=now;zBig(`레벨 ${Z.wave} — 좀비 ${W8.count}마리`);renderHUD();}
     if(Z.state==='wave'){const n=S.mode==='solo'?1:Math.max(1,zAlive().length),cnt=zCnt();
       if(Z.spawned<cnt&&Z.list.filter(z=>!z.dead).length<W8.max+(n-1)*2&&now>Z.nextSpawn){zSpawn();Z.nextSpawn=now+W8.gap*1000*(.7+Math.random()*.6)/Math.sqrt(n);renderHUD();}
@@ -961,7 +975,7 @@ function zombieFrame(dt){
   if(auth&&now>Z.nextAv&&lastLoop.people&&lastLoop.people.length&&now-lastLoop.t<1700){Z.nextAv=now+400;const sc=G3('zScreen')||{};
     for(const z of Z.list){const bx=sc[z.id];if(!bx||z.dead)continue;
       for(const P of lastLoop.people){const b=P.b,x0=b[0]/lastLoop.DW*2-1,x1=(b[0]+b[2])/lastLoop.DW*2-1,y1=1-b[1]/lastLoop.DH*2,y0=1-(b[1]+b[3])/lastLoop.DH*2;
-        if(bx[0]<x1&&bx[2]>x0&&bx[1]<y1&&bx[3]>y0){z.yaw+=((bx[0]+bx[2])/2<(x0+x1)/2?-1:1)*.5;break;}}}}
+        if(bx[0]<x1&&bx[2]>x0&&bx[1]<y1&&bx[3]>y0){z.yaw+=((bx[0]+bx[2])/2<(x0+x1)/2?-1:1)*.5;if(z.door!=null)z.yaw=Math.max(-1.5,Math.min(1.5,z.yaw));break;}}}}
   G3('zombies',Z.list);
   const dir=G3('zDir');ar.style.display=dir==null?'none':'block';if(dir!=null)ar.style.transform=`rotate(${dir}rad)`;
   if(S.mode==='host'&&now>(Z.syncT||0)){Z.syncT=now+700;zSync();}
@@ -1053,7 +1067,7 @@ function onState(){
     $('#countT').innerHTML=`${S.match?`라운드 ${S.match.round} — `:''}모두 사람 인식 준비 중…<br><small>${ps.map(p=>`${esc(p.name)} ${(p.id===S.token?aiReady():p.ready)?'✅':'⏳'}`).join('  ')}</small>`;$('#countN').textContent=`${rd}/${ps.length}`;}
   if(ph==='count'&&prev!=='count'){$('#roundo').classList.remove('on');enterGame(true);}
   if(ph==='play'&&prev!=='play'&&prev!=='count')enterGame(false);
-  if(ph==='play'&&prev!=='play')setTimeout(()=>G3('anchor'),300);
+  if(ph==='play'&&prev!=='play')setTimeout(()=>{G3('anchor');doorOpen();},300);
   if(ph==='play')$('#count').classList.remove('on');
   if(ph==='roundover'&&prev!=='roundover')renderRoundOver();
   if(S.demo)demoFigs.forEach(f=>{const p=S.players[f.id];f.alive=!!(p&&p.alive);});
@@ -1111,11 +1125,11 @@ async function enterGame(countdown){
 }
 function startSolo(){
   if(!readyProfile())return;S.owned=new Set(['pistol']);S.weapon='pistol';WORDER.forEach(k=>S.ammo[k]=W[k].mag);ac();S.mode='solo';S.players={[S.token]:newPlayer(S.token,S.name,S.color)};S.phase='play';S.prevPhase='play';
-  zReset();S.timers.push(setInterval(soloItems,1000));setTimeout(()=>G3('anchor'),1500);
+  zReset();S.timers.push(setInterval(soloItems,1000));setTimeout(()=>{G3('anchor');doorOpen();},1500);
   loadAI();enterGame(false).then(renderHUD);toast('좀비가 사방에서 다가와요. 머리 1발·몸통 2발·팔다리 4발. 바닥의 총·구급상자는 0.8초 비추면 주워요');
 }
 function leave(){
-  triggerUp();S.timers.forEach(clearInterval);S.timers=[];
+  triggerUp();doorClose();S.timers.forEach(clearInterval);S.timers=[];
   try{if(S.mode==='client'&&S.send)S.send({t:'bye'});if(S.mode==='host'&&S.room){broadcast({t:'feed',text:'방장이 방을 닫았어요'});netClear(T(S.room).host);}}catch(e){}
   setTimeout(netClose,300);
   S.send=null;S.mode=null;S.room=null;S.players={};S.phase='none';S.prevPhase='none';S.match=null;S.champ=null;
@@ -1504,7 +1518,20 @@ function makeKit(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);
   const ring=new THREE.Mesh(new THREE.RingGeometry(.3,.34,48),kitMats.ring);ring.rotation.x=-Math.PI/2;ring.position.y=.004;g.add(ring);
   g.userData={b,ring};return g;}
 const kits=new Map();let itemList=[],aimId=null,dirAng=null,A0=0;
-function anchor(){A0=OR.ok?OR.a*Math.PI/180:0;POS.x=POS.z=0;}
+function anchor(){A0=OR.ok?OR.a*Math.PI/180:0;for(const D of DOORS){D.x-=POS.x;D.z-=POS.z;}POS.x=POS.z=0;}
+/* ---------- 좀비 문: 바닥을 겨눠 정한 곳 → 좀비가 거기서 나와 바닥으로 걸어옴 ---------- */
+// 폰 높이 FH를 가정하고 '조준점이 닿는 바닥'까지 거리를 잼. 같은 높이로 좀비를 그리니 겨눈 바닥 위에 정확히 서 있음
+const FH=1.25,DOORS=[],doorMs=[],fa=new THREE.Vector3();const walkOn=()=>POS.ok&&OR.ok;
+const doorMat=new THREE.MeshBasicMaterial({color:0xff3020,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),doorGeo=new THREE.RingGeometry(.34,.46,40),doorIn=new THREE.CircleGeometry(.34,40);
+const doorInMat=new THREE.MeshBasicMaterial({color:0x200000,transparent:true,opacity:.45,depthWrite:false});
+const reti=new THREE.Mesh(new THREE.RingGeometry(.2,.27,36),doorMat.clone());reti.material.color=new THREE.Color(0xffd040);reti.rotation.x=-Math.PI/2;reti.visible=false;world.add(reti);let doorAimOn=false;
+function floorAim(){fa.set(0,0,-1).applyQuaternion(wcam.quaternion);if(fa.y>-.07)return null;const t=FH/(-fa.y),x=fa.x*t,z=fa.z*t,d=Math.hypot(x,z);return d<1||d>15?null:{x,z,d};}
+function doorsRel(){const w=walkOn();return DOORS.map(D=>{const x=D.x-(w?POS.x:0),z=D.z-(w?POS.z:0);return{x,z,d:Math.max(.01,Math.hypot(x,z))};});}
+function rebuildDoors(){doorMs.forEach(m=>world.remove(m));doorMs.length=0;for(const D of DOORS){const g=new THREE.Group(),a=new THREE.Mesh(doorGeo,doorMat),b=new THREE.Mesh(doorIn,doorInMat);a.rotation.x=b.rotation.x=-Math.PI/2;b.position.y=-.002;g.add(b,a);world.add(g);doorMs.push(g);}}
+function doorAdd(){const p=floorAim();if(!p)return null;const w=walkOn();DOORS.push({x:p.x+(w?POS.x:0),z:p.z+(w?POS.z:0)});if(DOORS.length>3)DOORS.shift();rebuildDoors();return{d:p.d,n:DOORS.length};}
+function doorClear(){DOORS.length=0;rebuildDoors();}
+function doorStep(t){const DR=doorsRel();doorMs.forEach((g,i)=>{const D=DR[i];g.position.set(D.x,-FH+.004,D.z);g.children[1].material.opacity=.4+Math.sin(t/300)*.15;});
+  if(doorAimOn){const p=floorAim();reti.visible=!!p;if(p)reti.position.set(p.x,-FH+.006,p.z);}else reti.visible=false;return DR;}
 // 걸음 세기: 폰 흔들림(가속도)으로 한 걸음마다 폰이 향한 쪽으로 0.65m 이동 → 바닥 아이템까지 걸어가야 함
 const POS={x:0,z:0,ok:false,steps:0},fw=new THREE.Vector3();let accLP=9.8,accHi=false,lastStep=0;
 addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;POS.ok=true;
@@ -1531,7 +1558,9 @@ function worldStep(t,dt){
   wcam.position.set(0,0,0);wcam.updateMatrixWorld();
   aimId=null;aimFar=null;dirAng=null;let best=1e9,near=1e9;
   for(const it of itemList){const m=kits.get(it.id);if(!m)continue;
-    const walk=POS.ok&&OR.ok,yaw=OR.ok?it.yaw-A0:((it.yaw%1.2)-.6)*.5,dist=walk?it.dist:OR.ok?1.2+(it.dist-4)*.11:2.6+(it.dist-4)*.2;m.position.set(Math.sin(yaw)*dist-(walk?POS.x:0),-1.25,-Math.cos(yaw)*dist-(walk?POS.z:0));const hd=Math.hypot(m.position.x,m.position.z);
+    const walk=POS.ok&&OR.ok,yaw=OR.ok?it.yaw-A0:((it.yaw%1.2)-.6)*.5,dist=walk?it.dist:OR.ok?1.2+(it.dist-2.5)*.25:2.6+(it.dist-2.5)*.3;
+    if(it.door!=null&&DOORS.length){const D=DOORS[it.door%DOORS.length],L=Math.hypot(D.x,D.z)||1,ux=D.x/L,uz=D.z/L;m.position.set(D.x*it.f-uz*it.lat-(walk?POS.x:0),-FH,D.z*it.f+ux*it.lat-(walk?POS.z:0));}
+    else m.position.set(Math.sin(yaw)*dist-(walk?POS.x:0),-FH,-Math.cos(yaw)*dist-(walk?POS.z:0));const hd=Math.hypot(m.position.x,m.position.z);
     m.userData.b.position.y=(it.type==='gun'?.16:.1)+Math.sin(t/400+it.yaw*7)*.025;m.userData.b.rotation.y=t/1400+it.yaw;m.userData.ring.material.opacity=.35+Math.sin(t/250)*.2;
     tmp.copy(m.position);tmp.y+=.14;tmp.project(wcam);
     const onScr=tmp.z<1&&Math.abs(tmp.x)<1&&Math.abs(tmp.y)<1,d=Math.hypot(tmp.x*wcam.aspect,tmp.y);
@@ -1568,9 +1597,12 @@ function zombies(list){zList=list||[];const ids=new Set(zList.map(z=>z.id));
   for(const z of zList)if(!zombs.has(z.id)){const m=makeZombie(z.v,z.boss);world.add(m);zombs.set(z.id,m);}}
 function zFx(id,k){const m=zombs.get(id);if(!m)return;const u=m.userData;if(k==='hit')u.hitT=1;if(k==='die')u.die=.001;if(k==='atk')u.atk=1;}
 function zYaw(y){return OR.ok?y-A0:y*.3;}
-function zombStep(t,dt){zDirA=null;let near=1e9,vis=false;
-  for(const z of zList){const m=zombs.get(z.id);if(!m)continue;const u=m.userData,y=zYaw(z.yaw);
-    m.position.set(Math.sin(y)*z.dist,-1.25,-Math.cos(y)*z.dist);m.rotation.y=Math.atan2(-m.position.x,-m.position.z);
+function zombStep(t,dt){zDirA=null;let near=1e9,vis=false;const DR=doorStep(t);
+  for(const z of zList){const m=zombs.get(z.id);if(!m)continue;const u=m.userData;
+    if(z.door!=null&&DR.length){const D=DR[z.door%DR.length],k=Math.min(2.5,Math.max(.3,D.d/(z.d0||D.d))),rd=z.dist*k,ux=D.x/D.d,uz=D.z/D.d,lat=(z.yaw||0)*Math.min(1,z.dist/(z.d0||1));
+      m.position.set(ux*rd-uz*lat,-FH,uz*rd+ux*lat);} // 문에서 나와 나한테 곧장 걸어옴(바닥 위)
+    else{const y=zYaw(z.door!=null?((z.door*2.1)%2.7)-1.35:z.yaw);m.position.set(Math.sin(y)*z.dist,-FH,-Math.cos(y)*z.dist);}
+    m.rotation.y=Math.atan2(-m.position.x,-m.position.z);
     const ph=t/1000*Math.min(2.2,z.sp*(z.dist>7?1.5:1))*7+u.ph;
     if(u.die>0){u.die=Math.min(1,u.die+dt*1.8);u.b.rotation.x=-u.die*Math.PI/2;u.b.position.y=-u.die*.1;}
     else{u.legs[0].rotation.x=Math.sin(ph)*.45;u.legs[1].rotation.x=-Math.sin(ph)*.45;u.b.rotation.z=Math.sin(ph)*.06;u.b.position.y=Math.abs(Math.cos(ph))*.03;
@@ -1593,7 +1625,7 @@ function zScreen(){const out={},bx=new THREE.Box3();for(const [id,m] of zombs){b
   if(c.some(q=>q[2]>1))continue;out[id]=[Math.min(...c.map(q=>q[0])),Math.min(...c.map(q=>q[1])),Math.max(...c.map(q=>q[0])),Math.max(...c.map(q=>q[1]))];}return out;}
 function _orient(a,b,g){OR.a=a;OR.b=b;OR.g=g;OR.ok=true;}
 
-window.Gun3D={anchor,aimFar:()=>aimFar,pos:()=>POS,zombies,zFx,zHit,zScreen,zDir:()=>zDirA,set,fire,reload,show,thumb,items,askGyro,aimItem:()=>aimId,itemDir:()=>dirAng,gyro:()=>OR.ok,_orient,_cur:()=>cur,_cam:cam};
+window.Gun3D={doors:doorsRel,doorAdd,doorClear,doorAim:v=>{doorAimOn=!!v;},anchor,aimFar:()=>aimFar,pos:()=>POS,zombies,zFx,zHit,zScreen,zDir:()=>zDirA,set,fire,reload,show,thumb,items,askGyro,aimItem:()=>aimId,itemDir:()=>dirAng,gyro:()=>OR.ok,_orient,_cur:()=>cur,_cam:cam};
 window.dispatchEvent(new Event('gun3d-ready'));
 }catch(e){console.warn('3D 총을 못 켰어요(그림 총으로 대신 표시):',e);}
 </script>
