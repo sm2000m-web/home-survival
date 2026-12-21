@@ -95,6 +95,10 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
 #roundo .sc{font-size:17px;line-height:1.8}
 .imp{position:absolute;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ffe2a0;box-shadow:0 0 6px #ffb02e;animation:imp .7s forwards}
 .imp.hit{width:9px;height:9px;margin:-4.5px;background:#ff3b3b;box-shadow:0 0 10px #f00}
+.dmgn{position:absolute;transform:translate(-50%,-50%);font:900 22px/1 system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 2px 6px #000;pointer-events:none;animation:dmgn .8s ease-out forwards}
+.dmgn.hd{color:#ffd23a;font-size:26px}
+@keyframes dmgn{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}15%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-190%) scale(1)}}
+#lowhp{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,#c0000088 100%);opacity:0;transition:opacity .5s}
 @keyframes imp{0%{opacity:1;transform:scale(1.5)}100%{opacity:0;transform:scale(.6)}}
 #gun3d{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:none}
 #adsB{right:20px;bottom:calc(env(safe-area-inset-bottom) + 196px);width:88px;height:46px;border-radius:12px;background:#000a;border:2px solid #fff5;font-size:13px;font-weight:800;display:none}
@@ -109,9 +113,9 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
 #muzzle{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px;pointer-events:none;border-radius:50%;background:radial-gradient(circle,#fff6 0,#ffb02e44 30%,transparent 65%);opacity:0}
 .hud{position:absolute;pointer-events:none}
 #topbar{top:calc(env(safe-area-inset-top) + 8px);left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.pill{background:#000b;border-radius:12px;padding:6px 10px;font-size:13px;font-weight:700}
+.pill{background:#0006;border:1px solid #ffffff22;border-radius:10px;padding:5px 9px;font-size:12px;font-weight:700;text-shadow:0 1px 2px #000}
 #hpbox{width:150px}
-#hpbar{height:8px;border-radius:5px;background:#333;margin-top:4px;overflow:hidden}
+#hpbar{height:5px;border-radius:3px;background:#ffffff26;margin-top:4px;overflow:hidden}
 #hpbar i{display:block;height:100%;background:#26d07c;width:100%;transition:width .3s}
 #mini{display:flex;flex-direction:column;gap:3px;max-width:44vw}
 #mini .m{white-space:nowrap;display:flex;align-items:center;gap:5px;font-size:12px;background:#0009;border-radius:8px;padding:3px 7px}
@@ -125,11 +129,11 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
 #big.show{opacity:1}
 #status{top:calc(50% + 46px);left:0;right:0;text-align:center;font-size:13px;color:#ffd27a;text-shadow:0 1px 3px #000}
 .ctrl{position:absolute;pointer-events:auto;touch-action:none}
-#fireR{right:18px;bottom:calc(env(safe-area-inset-bottom) + 90px);width:92px;height:92px;border-radius:50%;background:#ff3b3bcc;border:4px solid #fff8;font-weight:900;font-size:17px}
-#fireL{left:18px;bottom:calc(env(safe-area-inset-bottom) + 210px);width:66px;height:66px;border-radius:50%;background:#ff3b3b99;border:3px solid #fff6;font-weight:900;font-size:13px}
-.fire.down{transform:scale(.92);background:#ff1f1f}
-#reloadB{right:120px;bottom:calc(env(safe-area-inset-bottom) + 28px);width:58px;height:58px;border-radius:50%;background:#0009;border:2px solid #fff5;font-size:12px;font-weight:700}
-#wpnB{left:14px;bottom:calc(env(safe-area-inset-bottom) + 24px);background:#000a;border:2px solid #fff4;border-radius:14px;padding:8px 12px;text-align:left;min-width:132px}
+#fireR{right:18px;bottom:calc(env(safe-area-inset-bottom) + 90px);width:88px;height:88px;border-radius:50%;background:#ffffff12;border:2px solid #ffffffcc;box-shadow:0 0 0 6px #ffffff10,inset 0 0 18px #0004;font-weight:800;font-size:14px;letter-spacing:1px;text-shadow:0 1px 3px #000}
+#fireL{left:18px;bottom:calc(env(safe-area-inset-bottom) + 210px);width:64px;height:64px;border-radius:50%;background:#ffffff10;border:2px solid #ffffffaa;font-weight:800;font-size:12px;text-shadow:0 1px 3px #000}
+.fire.down{transform:scale(.92);background:#ff3b3b55;border-color:#ff6b6b}
+#reloadB{right:120px;bottom:calc(env(safe-area-inset-bottom) + 28px);width:58px;height:58px;border-radius:50%;background:#ffffff0d;border:1.5px solid #ffffff99;font-size:11px;font-weight:700;text-shadow:0 1px 3px #000}
+#wpnB{left:14px;bottom:calc(env(safe-area-inset-bottom) + 24px);background:#0006;border:1px solid #ffffff33;border-radius:14px;padding:8px 12px;text-align:left;min-width:132px}
 #wpnB b{display:block;font-size:16px}
 #wpnB small{color:#ffb02e;font-size:12px}
 #ammo{right:18px;bottom:calc(env(safe-area-inset-bottom) + 30px);font-size:26px;font-weight:900;text-align:right;text-shadow:0 2px 4px #000}
@@ -203,7 +207,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
     ⑦ 체력 100이 0이 되면 탈락, 관전 모드로 바뀌어요. 라운드마다 마지막 1명이 1승!<br>⑧ <b>5판 3승제</b> — 3승 먼저 하면 최종 우승. 라운드가 끝나면 잠깐 뒤 자동으로 다음 판이 시작돼요.<br>
     ※ 실내에서 뛰지 말고 걸어 다니세요. 사람 얼굴 가까이 폰을 대지 마세요.</p>
   </details>
-  <div class="ver">런도르 게임개발 · v1.15</div>
+  <div class="ver">런도르 게임개발 · v1.16</div>
 </section>
 
 <!-- ===== 대기실 ===== -->
@@ -253,6 +257,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
   <div id="doorP"><p><b>🚪 좀비가 들어올 곳 정하기</b><br>방문·복도 쪽 <b>바닥</b>에 조준점을 맞추고 아래 버튼을 누르세요 (1~3곳). 좀비는 그곳에서 나와 바닥으로 걸어와요.</p><div class="row"><button id="doorAdd">여기서 나와 (0/3)</button><button class="s" id="doorClr">다시</button><button class="g" id="doorDone">시작</button></div></div>
   <svg id="hitm" viewBox="0 0 44 44"><g stroke="#fff" stroke-width="3" stroke-linecap="round"><line x1="6" y1="6" x2="16" y2="16"/><line x1="38" y1="6" x2="28" y2="16"/><line x1="6" y1="38" x2="16" y2="28"/><line x1="38" y1="38" x2="28" y2="28"/></g></svg>
   <div id="flash"></div>
+  <div id="lowhp"></div>
 
   <div class="hud" id="topbar">
     <div class="pill" id="hpbox"><span id="hpTxt">체력 100</span><div id="hpbar"><i></i></div></div>
@@ -286,7 +291,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
 <script>
 'use strict';
 /* =========================================================
-   우리집 서바이벌 v1.15 — 런도르 게임개발
+   우리집 서바이벌 v1.16 — 런도르 게임개발
    한 파일 게임: 폰 카메라 + 사람·관절 인식(무료 TF.js) + 온라인 대전(무료 공개 중계 서버 MQTT)
    ========================================================= */
 const LIB={
@@ -640,6 +645,7 @@ function personAt(r,x,y,pad){let best=null;for(const P of r.people){if(onBody(P,
 function aimed(r){const [ax,ay]=aimPoint(r.DW,r.DH);return personAt(r,ax,ay,r.DW*.012);}
 function scopedView(){return W[S.weapon].zoom[1]>1&&S.ads;}
 function curSpread(){const w=W[S.weapon];return (w.zoom[1]>1&&!S.ads?w.hip:w.base)+S.bloom;}
+function dmgNum(v,head){if(!(v>0))return;const d=document.createElement('b');d.className='dmgn'+(head?' hd':'');d.textContent=Math.round(v);d.style.left=(innerWidth/2+(Math.random()-.5)*40)+'px';d.style.top=(innerHeight/2-30)+'px';$('#impacts').appendChild(d);setTimeout(()=>d.remove(),850);}
 function impact(sx,sy,hit){const d=document.createElement('i');d.className='imp'+(hit?' hit':'');d.style.left=sx+'px';d.style.top=sy+'px';$('#impacts').appendChild(d);setTimeout(()=>d.remove(),700);}
 function torsoColor(X,P,DW,DH){
   let b=P.b;const k=P.kp;
@@ -696,7 +702,7 @@ async function fireOnce(){
     if(b){any=true;const pt=partOf(b,px,py,r.DW*.008);if(pt==='head')head=true;if(S.mode!=='solo'){const tg=pickTarget(r,b);if(tg)hits[tg]=(hits[tg]||0)+dmgFor(b,r.DH)*PART[pt]/n;}}
   }
   if(!any)return;
-  hitmark();SFX.hit();if(head)big('헤드샷!');
+  hitmark();SFX.hit();if(head)big('헤드샷!');{let tot=0;for(const id in hits)tot+=hits[id];dmgNum(tot,head);}
   if(zIsMode()){for(const id in hits){if(S.mode==='client'){S.send&&S.send({t:'zhit',id,v:Math.round(hits[id])});G3('zFx',id,'hit');SFX.splat();}else zDamage(id,hits[id],S.token);}return;}
   for(const tg in hits)if(hits[tg]>=.5)sendHit(tg,Math.max(1,Math.round(hits[tg])));
 }
@@ -1089,7 +1095,7 @@ function renderLobby(){
 function hostId(){return S.mode==='host'?S.token:(Object.values(S.players)[0]||{}).id;}
 function renderHUD(){
   const m=me();if(!m)return;
-  $('#hpTxt').textContent=`체력 ${m.hp}`;$('#hpbar i').style.width=m.hp+'%';$('#hpbar i').style.background=m.hp>50?'#26d07c':m.hp>25?'#ffb02e':'#ff3b3b';
+  $('#hpTxt').textContent=`체력 ${m.hp}`;$('#hpbar i').style.width=m.hp+'%';$('#hpbar i').style.background=m.hp>50?'#26d07c':m.hp>25?'#ffb02e':'#ff3b3b';$('#lowhp').style.opacity=m.alive&&m.hp<40?(1-m.hp/40)*.9+.1:0;
   if(S.mode==='solo'){$('#aliveTxt').textContent=zHud();$('#mini').innerHTML='';const dead=!m.alive;$('#spec').style.display='none';['#fireR','#fireL'].forEach(id=>$(id).style.opacity=dead?.3:1);return;}
   const ps=Object.values(S.players).filter(p=>p.alive||S.phase!=='lobby');
   const mt=S.match,al=ps.filter(p=>p.alive);$('#aliveTxt').textContent=S.gm==='coop'?zHud():S.gm==='team'?(mt?`R${mt.round}/${mt.best} · `:'')+`레드 ${al.filter(p=>!(p.team||0)).length} : 블루 ${al.filter(p=>p.team===1).length}`:(mt?`R${mt.round}/${mt.best} · `:'')+`생존 ${al.length} / ${ps.length}`;
@@ -1200,6 +1206,7 @@ const M={
   glove:std({color:0x2c2a26,metalness:0,roughness:.9}),
   sleeve:std({color:0x30342d,metalness:0,roughness:1,roughnessMap:roughTex}),
   orange:std({color:0xff8a00,emissive:0xff6a00,emissiveIntensity:1.3}),
+  night:std({color:0x50ff70,emissive:0x30ff50,emissiveIntensity:1.6}),
   red:std({color:0xff2020,emissive:0xff1010,emissiveIntensity:3}),
   brass:std({color:0xc9a144,metalness:1,roughness:.28}),
   dark:std({color:0x0c0c0d,metalness:.2,roughness:.8}),
@@ -1226,7 +1233,7 @@ function nmap(hf,w,k){const c=document.createElement('canvas');c.width=c.height=
  Object.assign(M.poly,{normalMap:stipple,normalScale:V(.22),roughness:.7});
  Object.assign(M.tan,{normalMap:stipple,normalScale:V(.4)});Object.assign(M.olive,{normalMap:stipple,normalScale:V(.4)});
  Object.assign(M.sleeve,{normalMap:weave,normalScale:V(.35)});
- M.glove=new THREE.MeshPhysicalMaterial({color:0x2a2824,roughness:.85,metalness:0,sheen:1,sheenColor:new THREE.Color(0x6a6458),sheenRoughness:.7,normalMap:weave2,normalScale:V(.3)});
+ M.glove=new THREE.MeshPhysicalMaterial({color:0x1c1b19,roughness:.85,metalness:0,sheen:1,sheenColor:new THREE.Color(0x4e4b45),sheenRoughness:.7,normalMap:weave2,normalScale:V(.3)});
  for(const m of Object.values(M))m.needsUpdate=true;}
 
 /* ---------- 모양 만들기 도우미 ---------- */
@@ -1252,6 +1259,22 @@ function fist(p,x,y,u,rot=[0,0,0],arm=[.02,-.25,.35],s=1){
   K(h,M.glove,.0098*s,.05*s,.022*s,-.045*s,.025*s);
   return h;}
 
+/* 권총을 꽉 쥔 장갑 손(손등·엄지·검지·감싼 손가락·마디 보호대·손목 밴드·소매) — 뒤에서 보이는 모습 */
+const gpad=std({color:0x141414,metalness:.05,roughness:.55}),strap=std({color:0x202020,roughness:.95});
+function gripHand(g){const h=grp(g),G=M.glove;
+  const box=(w,hh,l,r,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(rb(w,hh,l,r),mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);h.add(m);return m;};
+  const cap=(r,len,mat,x,y,z,rx,ry,rz)=>{const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,4,14),mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);h.add(m);return m;};
+  box(.06,.082,.074,.024,G,.007,-.074,.006,-.08,.12,0);        // 손 전체(손잡이를 감쌈)
+  box(.044,.024,.034,.011,G,.008,-.036,.026,-.25,.1,0);       // 엄지·검지 사이(손잡이 뒤 위쪽)
+  cap(.0105,.042,G,-.022,-.031,-.008,Math.PI/2,-.06,0);             // 엄지: 왼쪽 옆을 따라 앞으로
+  cap(.0095,.042,G,.024,-.031,-.03,Math.PI/2,0,0);                // 검지: 방아쇠 밖으로 곧게
+  for(let i=0;i<3;i++)cap(.0105,.03,G,.002,-.055-i*.022,-.052+i*.004,0,0,Math.PI/2); // 손잡이 앞을 감싼 손가락
+  box(.008,.06,.044,.004,gpad,.036,-.072,-.004,-.08,.12,0);     // 마디 보호대
+  for(let i=0;i<3;i++)box(.008,.014,.012,.003,gpad,.037,-.052-i*.021,-.03,0,.12,0);
+  const d=new THREE.Vector3(.08,-.6,.8).normalize(),j=new THREE.Vector3(.01,-.098,.03),th=Math.atan2(d.z,d.y);
+  const cyl=(r0,r1,len,mat,off)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r0,r1,len,22),mat);m.position.copy(j).addScaledVector(d,off+len/2);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);h.add(m);return m;};
+  cyl(.026,.029,.12,G,0);cyl(.031,.031,.03,strap,.055);cyl(.04,.046,.34,M.sleeve,.11);
+  return h;}
 /* 조준경 */
 function scope(p,len,objR,y,u0){
   C(p,M.metal,.016,len,y,u0);
@@ -1271,7 +1294,7 @@ pistol(g,o){
   for(let i=0;i<6;i++)B(S,M.dark,.0276,.02,.003,.016,.012+i*.006,0,.0005);
   B(S,M.dark,.0279,.011,.035,.024,.06,.001,.001);
   B(S,M.metal,.014,.008,.01,.034,.006,0,.002);B(S,M.dark,.004,.006,.011,.036,.0055,0,.0005);
-  B(S,M.metal,.004,.007,.006,.033,.177,0,.001);B(S,M.orange,.0042,.003,.003,.036,.179,0,.0008);
+  B(S,M.metal,.004,.007,.006,.033,.177,0,.001);B(S,M.night,.0042,.0035,.003,.0365,.176,0,.0008);
   C(g,M.steel,.0065,.012,.016,.186);C(g,M.dark,.004,.002,.016,.197);
   B(g,M.poly,.025,.02,.175,-.009,.01,0,.004);
   E(g,M.poly,[[-.006,-.016],[.058,-.016],[.046,-.128],[.002,-.134],[-.02,-.122],[-.018,-.03]],.03);
@@ -1280,8 +1303,9 @@ pistol(g,o){
   B(g,M.steel,.005,.02,.005,-.028,.075,0,.002);
   o.mag=grp(g);B(o.mag,M.metal,.022,.11,.032,-.07,.008,0,.003);B(o.mag,M.poly,.029,.009,.05,-.138,-.004,0,.003);
   o.muzzle=[0,.016,.2];o.port=[.015,.028,.075];
-  o.hands=[fist(g,.0,-.07,.025,[.15,0,0],[.03,-.25,.35]),fist(g,-.03,-.085,.055,[.1,0,-.5],[-.12,-.2,.35])];
-  o.vm=[.045,-.08,-.3];o.vr=[.02,.12,-.03];
+  o.hands=[gripHand(g)];
+  B(S,M.night,.0035,.0035,.002,.0355,.0035,.0042,.001);B(S,M.night,.0035,.0035,.002,.0355,.0035,-.0042,.001); // 야광 가늠자 점
+  o.vm=[-.006,-.097,-.27];o.vr=[0,0,0];
 },
 smg(g,o){
   B(g,M.poly,.034,.05,.24,0,0,0,.006);
@@ -1480,7 +1504,7 @@ const envC=document.createElement('canvas');envC.width=128;envC.height=64;const 
 const PM=new THREE.PMREMGenerator(R);let envRT=null,envTx=null,envT=-9999;
 function camEnv(t){if(t-envT<3000)return;envT=t;
   try{const v=src();if(!v||(v.videoWidth===0&&!S.demo))return;
-    envG.filter='blur(4px)';envG.drawImage(v,0,0,64,64);envG.save();envG.scale(-1,1);envG.drawImage(v,-128,0,64,64);envG.restore();envG.filter='none';
+    envG.filter='blur(4px) saturate(.35)';envG.drawImage(v,0,0,64,64);envG.save();envG.scale(-1,1);envG.drawImage(v,-128,0,64,64);envG.restore();envG.filter='none';
     const gr=envG.createLinearGradient(0,0,0,64);gr.addColorStop(0,'rgba(255,255,255,.25)');gr.addColorStop(.5,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(0,0,0,.25)');envG.fillStyle=gr;envG.fillRect(0,0,128,64);
     const d=envG.getImageData(0,0,128,64).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=64){r+=d[i];g+=d[i+1];b+=d[i+2];n++;}r/=n*255;g/=n*255;b/=n*255;
     const lum=.3*r+.59*g+.11*b,tx=new THREE.CanvasTexture(envC);tx.mapping=THREE.EquirectangularReflectionMapping;tx.colorSpace=THREE.SRGBColorSpace;
