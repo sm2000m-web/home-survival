@@ -74,6 +74,12 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
 #itemArrow span{position:absolute;left:-17px;top:calc(-34vmin - 17px);width:34px;height:34px;border-radius:50%;background:#35ff7acc;color:#063;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 0 12px #35ff7a}
 #doorP{position:absolute;left:12px;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:30;display:none;background:#151c25e6;border:1px solid #ff5a4066;border-radius:16px;padding:12px 14px;color:#fff;text-align:center}
 #doorP.on{display:block}#doorP p{margin:0 0 10px;font-size:14px;line-height:1.45}#doorP .row{display:flex;gap:8px}#doorP button{flex:1;padding:12px 6px;border-radius:12px;border:0;font-weight:800;font-size:15px;color:#fff;background:#c0392b}#doorP button.g{background:#2f7d32}#doorP button.s{flex:.6;background:#46505c}
+#fpWrap{position:absolute;left:0;top:0;pointer-events:none;display:none;transform-origin:50% 100%;will-change:transform}
+#fpImg{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+#fpFlash{position:absolute;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;background:radial-gradient(circle,#fffbe0 0,#ffd06aee 14%,#ff8a1c88 34%,#ff6a0000 66%);mix-blend-mode:screen;opacity:0}
+#fpFire{position:absolute;left:0;top:0;width:0;height:0}
+#fpFire i{position:absolute;width:90px;height:90px;margin:-45px;border-radius:50%;background:radial-gradient(circle,#fff6c8 0,#ffb340dd 25%,#ff5a10aa 50%,#c0200000 72%);mix-blend-mode:screen;animation:fpfl .55s ease-out forwards}
+@keyframes fpfl{0%{opacity:.95;transform:translate(0,0) scale(.35)}100%{opacity:0;transform:translate(var(--dx),-260px) scale(2.6)}}
 #zArrow{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;display:none}
 #zArrow span{position:absolute;left:-17px;top:calc(-30vmin - 17px);width:34px;height:34px;border-radius:50%;background:#ff3b3bcc;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 0 12px #ff3b3b;font-size:18px}
 #zArrow span::after{content:'';position:absolute;top:-9px;left:11px;border:6px solid transparent;border-bottom:8px solid #ff3b3b}
@@ -207,7 +213,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
     ⑦ 체력 100이 0이 되면 탈락, 관전 모드로 바뀌어요. 라운드마다 마지막 1명이 1승!<br>⑧ <b>5판 3승제</b> — 3승 먼저 하면 최종 우승. 라운드가 끝나면 잠깐 뒤 자동으로 다음 판이 시작돼요.<br>
     ※ 실내에서 뛰지 말고 걸어 다니세요. 사람 얼굴 가까이 폰을 대지 마세요.</p>
   </details>
-  <div class="ver">런도르 게임개발 · v1.16</div>
+  <div class="ver">런도르 게임개발 · v1.17</div>
 </section>
 
 <!-- ===== 대기실 ===== -->
@@ -237,6 +243,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
   </div>
   <div id="muzzle"></div>
   <canvas id="gun3d"></canvas>
+  <div id="fpWrap"><img id="fpImg" alt=""><i id="fpFlash"></i><div id="fpFire"></div></div>
   <svg id="gun" viewBox="0 0 300 260"></svg>
   <div id="grain"></div>
   <div id="scope"></div>
@@ -291,7 +298,7 @@ details p{color:#b8c4d1;font-size:14px;line-height:1.6;margin-top:8px}
 <script>
 'use strict';
 /* =========================================================
-   우리집 서바이벌 v1.16 — 런도르 게임개발
+   우리집 서바이벌 v1.17 — 런도르 게임개발
    한 파일 게임: 폰 카메라 + 사람·관절 인식(무료 TF.js) + 온라인 대전(무료 공개 중계 서버 MQTT)
    ========================================================= */
 const LIB={
@@ -718,7 +725,29 @@ function startReload(){
 }
 $('#reloadB').onclick=startReload;
 function updAmmo(){const w=W[S.weapon];$('#ammo').innerHTML=S.reloading?'장전 중<small>…</small>':`${S.ammo[S.weapon]}<small> / ${w.mag}</small>`;}
+/* ---------- 그림 총(미라가 그린 실사 1인칭 총, 배경 투명) ---------- */
+const FPMAP={pistol:'pistol',smg:'smg',ar:'rifle',dmr:'rifle',lmg:'rifle',sg:'shotgun',sr:'sniper',fl:'flamethrower'};
+const FPMETA={pistol:{w:936,h:813,tx:.5027,ty:.0098},smg:{w:936,h:1000,tx:.5,ty:.008},rifle:{w:936,h:851,tx:.5,ty:.0094},shotgun:{w:936,h:967,tx:.5011,ty:.0083},sniper:{w:936,h:910,tx:.5,ty:.0088},flamethrower:{w:936,h:944,tx:.5,ty:.0085}};
+const FP={ok:{},k:0,v:0,sw:1,rl:0,lastK:null,flashT:-1};
+for(const n of Object.keys(FPMETA)){const im=new Image();im.onload=()=>{FP.ok[n]=true;if(FPMAP[S.weapon]===n)gunVis();};im.src=`fp/fp_${n}.webp`;}
+function fpKey(){const n=FPMAP[S.weapon];return n&&FP.ok[n]?n:null;}
+function fpLayout(){const n=fpKey();if(!n)return;const m=FPMETA[n],W0=innerWidth,H0=innerHeight;
+  const off=H0*(W0<H0?.07:.1),wd=Math.max(W0*1.02,(H0-(H0/2+off))*1.02*m.w/m.h),hi=wd*m.h/m.w;
+  FP.L=W0/2-m.tx*wd;FP.T=H0/2+off-m.ty*hi;FP.W=wd;FP.H=hi;
+  const w=$('#fpWrap');w.style.width=wd+'px';if(FP.lastK!==n){$('#fpImg').src=`fp/fp_${n}.webp`;FP.lastK=n;}
+  const fx=m.tx*100+'%',fy=(m.ty*100)+'%';$('#fpFlash').style.left=fx;$('#fpFlash').style.top=fy;$('#fpFire').style.left=fx;$('#fpFire').style.top=fy;}
+addEventListener('resize',fpLayout);
+function fpFrame(t,dt){const w=$('#fpWrap');if(w.style.display==='none')return;
+  for(let r=dt;r>0;r-=1/120){const h=Math.min(r,1/120);FP.v+=(-260*FP.k-24*FP.v)*h;FP.k+=FP.v*h;}if(!isFinite(FP.k)||Math.abs(FP.k)>80){FP.k=0;FP.v=0;}FP.sw=Math.min(1,FP.sw+dt*3);FP.rl+=((S.reloading?1:0)-FP.rl)*Math.min(1,dt*7);
+  const H0=innerHeight,sw=1-Math.pow(1-FP.sw,3),bob=Math.sin(t/650)*2.5,bx=Math.sin(t/1300)*2;
+  const y=FP.T+FP.k*.55+(1-sw)*H0*.35+FP.rl*H0*.22+bob,x=FP.L+bx+FP.rl*30,rot=FP.rl*-9+FP.k*.04*(FP.kr||0),sc=1+FP.k*.0035;
+  w.style.transform=`translate(${x}px,${y}px) rotate(${rot}deg) scale(${sc})`;
+  $('#fpFlash').style.opacity=t-FP.flashT<55?1:0;}
+function fpShot(){const w=W[S.weapon];FP.k=Math.min(48,FP.k+7+w.kick*170);FP.v=Math.max(FP.v,60);FP.kr=(Math.random()-.5)*2;
+  if(S.weapon==='fl'){const f=$('#fpFire');for(let i=0;i<2;i++){const e=document.createElement('i');e.style.setProperty('--dx',((Math.random()-.5)*90)+'px');e.style.animationDuration=(.4+Math.random()*.25)+'s';f.appendChild(e);setTimeout(()=>e.remove(),700);}}
+  else FP.flashT=performance.now();}
 function fxShot(){
+  if(fpKey()&&!scopedView()){fpShot();return;}
   if(window.Gun3D&&!scopedView())return;
   const g=$('#gun'),w=W[S.weapon],k=Math.min(60,w.kick*500);
   g.style.transform=`translateX(-30%) translateY(${k*.6}px) rotate(${(Math.random()-.5)*k*.15}deg)`;setTimeout(()=>g.style.transform='translateX(-30%)',70);
@@ -732,7 +761,7 @@ function setWeapon(k){
   triggerUp();S.weapon=k;const w=W[k];S.ads=false;S.zoom=1;
   S.recoil=0;S.swayX=0;S.bloom=0;S.reloading=false;$('#wpnName').textContent=w.name;$('#gun').innerHTML=gunSVG(k);updAmmo();
   $('#cross').classList.toggle('sg',!!w.pel);
-  if(changed)SFX.swap();G3('set',k);applyZoom();
+  if(changed){SFX.swap();FP.sw=0;}G3('set',k);applyZoom();
 }
 function setADS(on){
   const w=W[S.weapon];if(w.zoom[1]<=1)return;
@@ -749,6 +778,7 @@ function applyZoom(){
   gunVis();
 }
 function gunVis(){const on=$('#game').classList.contains('on'),g=on&&!scopedView();
+  const fk=fpKey();$('#fpWrap').style.display=fk&&g?'block':'none';if(fk){fpLayout();$('#gun').style.display='none';if(window.Gun3D)G3('show',false,on);return;}
   if(window.Gun3D){$('#gun').style.display='none';G3('show',g,on);}else $('#gun').style.display=g?'block':'none';}
 $('#adsB').onclick=()=>setADS(!S.ads);
 window.addEventListener('gun3d-ready',()=>{$('#gun3d').style.display='block';G3('set',S.weapon);gunVis();});
@@ -817,7 +847,7 @@ function frame(t){
   const cy=-S.recoil*innerHeight,cx=S.swayX*innerWidth;
   $('#cross').style.transform=`translate(${cx}px,${cy}px)`;
   $('#scopeLines').style.transform=`translate(${cx}px,${cy}px)`;
-  itemFrame(dt);zombieFrame(dt);
+  itemFrame(dt);zombieFrame(dt);fpFrame(t,dt);
   if($('#game').classList.contains('on')&&!loopBusy&&t-loopTick>(zIsMode()?Math.max(1500,loopGap):loopGap)){
     loopTick=t;loopBusy=true;const t0=performance.now();detect(loopC,loopX).then(r=>{lastLoop=r;const a=!!aimed(r);drawMarks(r);$('#cross').classList.toggle('on',a);$('#scopeLines').classList.toggle('on',a);}).finally(()=>{loopBusy=false;loopGap=Math.max(70,Math.min(400,(performance.now()-t0)*1.1));});
   }
